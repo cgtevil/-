@@ -35,37 +35,55 @@
             border: none !important;
             box-shadow: none !important;
         }
-        .top-stroke-white {
-            color: #ffffff;
-            -webkit-text-stroke: 5px #000000;
-            paint-order: stroke fill;
-            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.9);
-        }
-        .top-stroke-cyan {
-            color: #29b6f6;
-            -webkit-text-stroke: 5px #000000;
-            paint-order: stroke fill;
-            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.9);
-        }
-        .top-stroke-white-sm {
-            color: #ffffff;
-            -webkit-text-stroke: 4px #000000;
-            paint-order: stroke fill;
-            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
-        }
-        .top-stroke-cyan-sm {
-            color: #29b6f6;
-            -webkit-text-stroke: 4px #000000;
-            paint-order: stroke fill;
-            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+        .top-board-title {
+            color: #facc15;
+            text-shadow: 0 3px 12px rgba(0, 0, 0, 0.96), 0 0 4px rgba(0, 0, 0, 0.98);
         }
         .top-board-row {
             background: transparent;
             border: none;
-            display: grid;
-            grid-template-columns: 36px 1fr auto;
+        }
+        .top-rank-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            display: inline-flex;
             align-items: center;
-            gap: 12px;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+        }
+        .top-rank-1 {
+            background: radial-gradient(circle at 30% 30%, #fef08a, #eab308);
+            color: #1e1b08;
+            border: 2px solid #fef9c3;
+        }
+        .top-rank-2 {
+            background: radial-gradient(circle at 30% 30%, #f1f5f9, #94a3b8);
+            color: #0f172a;
+            border: 2px solid #e2e8f0;
+        }
+        .top-rank-3 {
+            background: radial-gradient(circle at 30% 30%, #fdba74, #c2410c);
+            color: #fff7ed;
+            border: 2px solid #fed7aa;
+        }
+        .top-avatar-ring {
+            width: 36px;
+            height: 36px;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+            background: rgba(15, 23, 42, 0.72);
+            border: 2px solid rgba(250, 204, 15, 0.65);
+            color: #f8fafc;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
         }
         @keyframes alertPop {
             0% {
@@ -134,15 +152,12 @@
     </div>
 
     <div id="top-widget-view" class="hidden fixed inset-0 w-screen h-screen p-5 flex items-start justify-start pointer-events-none">
-        <div class="top-overlay-card w-full max-w-[440px] space-y-3">
-            <div class="flex items-center justify-center">
-                <span class="text-3xl sm:text-4xl font-black tracking-wide">
-                    <span class="top-stroke-white">أفضل</span>
-                    <span class="top-stroke-cyan">الداعمين</span>
-                </span>
+        <div class="top-overlay-card w-full max-w-[460px] space-y-4">
+            <div class="flex items-center justify-start">
+                <span class="top-board-title text-2xl sm:text-3xl font-black tracking-wide">أفضل الداعمين</span>
             </div>
-            <div id="widget-top-supporters-list" class="space-y-2.5">
-                <div class="py-2 text-center text-base font-black top-stroke-white-sm">
+            <div id="widget-top-supporters-list" class="space-y-3">
+                <div class="py-2 text-sm text-slate-200 font-bold frameless-text-shadow">
                     لا يوجد داعمون معتمدون بعد
                 </div>
             </div>
@@ -423,16 +438,6 @@
                         فتح رابط البث
                     </a>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 pt-1.5">
-                    <button id="btn-widget-audio-toggle" type="button" onclick="toggleWidgetAudioSetting()" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-black text-xs transition cursor-pointer">
-                        🔊 صوت رابط البث: مفعّل
-                    </button>
-                    <input id="setting-widget-volume" type="range" min="0" max="100" value="100" oninput="updateWidgetVolumeSetting(this.value)" title="مستوى صوت رابط البث" class="w-24 accent-cyan-400 cursor-pointer">
-                    <span id="widget-volume-label" class="text-[11px] font-bold text-cyan-300">100%</span>
-                    <button id="btn-test-widget-donation" type="button" onclick="triggerTestDonationOnWidgetLink()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition cursor-pointer">
-                        🎬 تجربة دونيشن في رابط البث
-                    </button>
-                </div>
             </div>
 
             <div class="space-y-2">
@@ -488,8 +493,6 @@
         const AUTH_STORAGE_KEY = "cgtevil_streamer_auth_session";
         const STREAMER_TOKEN_STORAGE_KEY = "cgtevil_streamer_token";
         const SOUND_ENABLED_STORAGE_KEY = "cgtevil_streamer_sound_enabled";
-        const WIDGET_MUTED_STORAGE_KEY = "cgtevil_widget_audio_muted";
-        const WIDGET_VOLUME_STORAGE_KEY = "cgtevil_widget_audio_volume";
         const KNOWN_PENDING_IDS_KEY = "cgtevil_known_pending_uids";
         const DELETED_UIDS_KEY = "cgtevil_permanently_deleted_uids";
         const MANUALLY_APPROVED_UIDS_KEY = "cgtevil_manually_approved_uids";
@@ -502,12 +505,10 @@
         const YOUTUBE_VIDEO_STORAGE_KEY = "cgtevil_alert_youtube_video_id";
         const LATEST_DISPATCH_KEY = "cgtevil_latest_donation_alert";
         const WIDGET_CURSOR_STORAGE_KEY = "cgtevil_widget_last_seen_id";
-        const WIDGET_SEEN_ALERTS_SESSION_KEY = "cgtevil_widget_seen_alert_ids";
-        const WIDGET_SEEN_ALERTS_LOCAL_KEY = "cgtevil_widget_seen_alert_ids_v2";
         const DONATIONS_STORAGE_KEY = "cgtevil_donations_history";
         const DEVICE_ID_STORAGE_KEY = "cgtevil_donor_device_id";
         const TRANSFER_COOLDOWN_KEY = "cgtevil_last_transfer_timestamp";
-        const TRANSFER_COOLDOWN_MS = 1 * 60 * 1000;
+        const TRANSFER_COOLDOWN_MS = 5 * 60 * 1000;
         const COPY_UNLOCK_DELAY_MS = 20 * 1000;
         const ALERT_MAX_DURATION_MS = 120000;
         const WINDOW_NAME_PREFIX = "CGTEVIL_LIVE_ALERT::";
@@ -539,44 +540,10 @@
         const seenWidgetAlertIds = new Set();
         const pendingAlertAckIds = new Set();
         let activeAlertDbId = 0;
-        let activeAlertStableId = "";
         let isAlertAckInProgress = false;
         let isShowingAlert = false;
         let lastSeenAlertId = "";
         let broadcastChannel = null;
-
-        function loadSeenWidgetAlerts() {
-            try {
-                const rawSession = sessionStorage.getItem(WIDGET_SEEN_ALERTS_SESSION_KEY);
-                const sessionArr = rawSession ? JSON.parse(rawSession) : [];
-                (Array.isArray(sessionArr) ? sessionArr : []).forEach((id) => {
-                    const clean = String(id || "").trim();
-                    if (clean) seenWidgetAlertIds.add(clean);
-                });
-                persistSeenWidgetAlerts();
-            } catch (e) {}
-        }
-
-        function persistSeenWidgetAlerts() {
-            try {
-                const list = Array.from(seenWidgetAlertIds).slice(-300);
-                sessionStorage.setItem(WIDGET_SEEN_ALERTS_SESSION_KEY, JSON.stringify(list));
-            } catch (e) {}
-        }
-
-        function markWidgetAlertAsSeen(stableId) {
-            const clean = String(stableId || "").trim();
-            if (!clean) return;
-            seenWidgetAlertIds.add(clean);
-            lastSeenAlertId = clean;
-            persistSeenWidgetAlerts();
-        }
-
-        function clearSeenWidgetAlertsSession() {
-            seenWidgetAlertIds.clear();
-            try { sessionStorage.removeItem(WIDGET_SEEN_ALERTS_SESSION_KEY); } catch (e) {}
-            try { localStorage.removeItem(WIDGET_SEEN_ALERTS_LOCAL_KEY); } catch (e) {}
-        }
 
         function sanitizeAlertMessageForBroadcast(rawMsg) {
             const text = String(rawMsg || "").trim();
@@ -622,107 +589,6 @@
 
         function isStreamerSoundEnabled() {
             return safeStorageGet(SOUND_ENABLED_STORAGE_KEY) === "1";
-        }
-
-        function isWidgetAudioMuted() {
-            return safeStorageGet(WIDGET_MUTED_STORAGE_KEY) === "1";
-        }
-
-        function getWidgetVolumeLevel() {
-            const raw = Number(safeStorageGet(WIDGET_VOLUME_STORAGE_KEY));
-            if (!Number.isFinite(raw)) return 1;
-            return Math.min(1, Math.max(0, raw / 100));
-        }
-
-        function applyWidgetAudioToMedia() {
-            const muted = isWidgetAudioMuted();
-            const vol = getWidgetVolumeLevel();
-            const localVideo = document.getElementById("alert-local-video");
-            if (localVideo) {
-                localVideo.muted = muted;
-                localVideo.volume = vol;
-            }
-        }
-
-        function syncWidgetAudioControlsUI() {
-            const muted = isWidgetAudioMuted();
-            const volPercent = Math.round(getWidgetVolumeLevel() * 100);
-            const btn = document.getElementById("btn-widget-audio-toggle");
-            const slider = document.getElementById("setting-widget-volume");
-            const label = document.getElementById("widget-volume-label");
-
-            if (btn) {
-                btn.textContent = muted ? "🔇 صوت رابط البث: مكتوم" : "🔊 صوت رابط البث: مفعّل";
-                btn.className = muted
-                    ? "px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 font-black text-xs transition cursor-pointer"
-                    : "px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-black text-xs transition cursor-pointer";
-            }
-            if (slider) slider.value = String(volPercent);
-            if (label) label.textContent = `${volPercent}%`;
-        }
-
-        function broadcastWidgetAudioState() {
-            const payload = {
-                muted: isWidgetAudioMuted(),
-                volume: getWidgetVolumeLevel()
-            };
-            try {
-                if (broadcastChannel) {
-                    broadcastChannel.postMessage({ type: "WIDGET_AUDIO_STATE", payload });
-                }
-            } catch (e) {}
-        }
-
-        function toggleWidgetAudioSetting() {
-            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
-            const nextMuted = !isWidgetAudioMuted();
-            safeStorageSet(WIDGET_MUTED_STORAGE_KEY, nextMuted ? "1" : "0");
-            syncWidgetAudioControlsUI();
-            applyWidgetAudioToMedia();
-            broadcastWidgetAudioState();
-            showToast(nextMuted ? "🔇 تم كتم صوت رابط البث المباشر" : "🔊 تم تفعيل صوت رابط البث المباشر");
-        }
-
-        function updateWidgetVolumeSetting(rawValue) {
-            if (!isStreamerAuthenticated()) return;
-            const clamped = Math.min(100, Math.max(0, Number(rawValue) || 0));
-            safeStorageSet(WIDGET_VOLUME_STORAGE_KEY, String(clamped));
-            if (clamped > 0 && isWidgetAudioMuted()) {
-                safeStorageSet(WIDGET_MUTED_STORAGE_KEY, "0");
-            }
-            syncWidgetAudioControlsUI();
-            applyWidgetAudioToMedia();
-            broadcastWidgetAudioState();
-        }
-
-        function triggerTestDonationOnWidgetLink() {
-            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
-            const testUid = "test_alert_" + Date.now();
-            const testItem = {
-                id: testUid,
-                alert_uid: testUid,
-                is_manual_test: true,
-                review_status: "approved",
-                streamer_username: CORRECT_STREAMER_USER,
-                donor_name: "تجربة دونيشن",
-                amount: 10,
-                message: "اختبار عرض التنبيه والفيديو على رابط البث!",
-                network: selectedNetwork,
-                video_url: activeLocalVideoUrl,
-                youtube_video_id: activeYoutubeVideoId,
-                created_at: new Date().toISOString()
-            };
-
-            try {
-                if (broadcastChannel) {
-                    broadcastChannel.postMessage({
-                        type: "LIVE_ALERT_DISPATCH",
-                        payload: stripDonorPhoneArtifacts(testItem)
-                    });
-                }
-            } catch (e) {}
-
-            showToast("🎬 تم إرسال دونيشن تجريبي إلى رابط البث المباشر");
         }
 
         function ensureStreamerAudioContext() {
@@ -954,16 +820,12 @@
 
         function getIncomingPendingDonations(items) {
             return sortDonationsPendingFirst(normalizeIncomingDonationItems(items))
-                .filter((x) => {
-                    if (!x) return false;
-                    const status = String(x.review_status || "pending").toLowerCase().trim();
-                    return status === "pending" || status === "";
-                });
+                .filter((x) => x && (!x.review_status || x.review_status === "pending"));
         }
 
         function getApprovedSupporters(items) {
             return normalizeIncomingDonationItems(items)
-                .filter((x) => x && String(x.review_status || "").toLowerCase().trim() === "approved")
+                .filter((x) => x && x.review_status === "approved")
                 .slice()
                 .sort((a, b) => (new Date(b.created_at || 0).getTime() || 0) - (new Date(a.created_at || 0).getTime() || 0));
         }
@@ -1109,7 +971,7 @@
                 else if (currentNum > limits.max) amountInput.value = String(limits.max);
             }
             if (badgeEl) {
-                badgeEl.textContent = `${limits.label}: الحد الأدنى 3 د.ل • الحد الأقصى ${limits.max} د.ل`;
+                badgeEl.textContent = `${limits.label}: الحد الأدنى ${limits.min} د.ل • الحد الأقصى ${limits.max} د.ل`;
                 badgeEl.className = selectedNetwork === "almadar"
                     ? "text-xs font-extrabold text-sky-300 bg-sky-500/10 border border-sky-500/25 px-2.5 py-0.5 rounded-full"
                     : "text-xs font-extrabold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full";
@@ -1290,12 +1152,12 @@
                 }
                 if (confirmBtn) {
                     confirmBtn.disabled = true;
-                    confirmBtn.textContent = `⏳ مؤقت دقيقة واحدة نشط (${formatted})`;
+                    confirmBtn.textContent = `⏳ مؤقت 5 دقائق نشط (${formatted})`;
                     confirmBtn.classList.add("opacity-50", "cursor-not-allowed");
                 }
-                if (copyReqEl) copyReqEl.textContent = `تم تفعيل مؤقت دقيقة واحدة بعد آخر تحويل (${formatted}).`;
+                if (copyReqEl) copyReqEl.textContent = `تم تفعيل مؤقت 5 دقائق بعد آخر تحويل (${formatted}).`;
                 if (hintEl) {
-                    hintEl.textContent = `تم تفعيل مؤقت دقيقة واحدة بعد آخر تحويل؛ يمكنك إجراء تحويل آخر بعد ${formatted}`;
+                    hintEl.textContent = `تم تفعيل مؤقت 5 دقائق بعد آخر تحويل؛ يمكنك إجراء تحويل آخر بعد ${formatted}`;
                     hintEl.classList.remove("hidden");
                 }
                 return;
@@ -1328,10 +1190,10 @@
 
             if (copyReqEl) {
                 if (canEnableConfirm) {
-                    copyReqEl.textContent = "✅ اكتملت الشروط؛ يمكنك الآن الضغط على "تم التحويل".";
+                    copyReqEl.textContent = "✅ اكتملت الشروط؛ يمكنك الآن الضغط على \"تم التحويل\".";
                     copyReqEl.className = "text-center text-xs font-bold text-emerald-300";
                 } else if (!copyUnlockDeadlineMs) {
-                    copyReqEl.textContent = "اضغط على "نسخ الكود" أولاً وانتظر 20 ثانية مع إدخال آخر 4 أرقام من رقمك.";
+                    copyReqEl.textContent = "اضغط على \"نسخ الكود\" أولاً وانتظر 20 ثانية مع إدخال آخر 4 أرقام من رقمك.";
                     copyReqEl.className = "text-center text-xs font-bold text-amber-300";
                 } else if (remainingCopySec > 0) {
                     copyReqEl.textContent = `متبقي ${remainingCopySec} ثانية بعد النسخ، وتأكد من إدخال 4 أرقام (${digitsVal.length}/4).`;
@@ -1367,7 +1229,7 @@
 
         function getStatusBadge(status, notified) {
             if (status === "approved") {
-                const alertTag = Number(notified) === 0 ? " • بانتظار العرض في رابط البث" : " • تم الإرسال للبث";
+                const alertTag = Number(notified) === 1 ? " • بانتظار العرض في رابط البث" : " • تم الإرسال للبث";
                 return `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-black text-[11px]">مقبول${alertTag}</span>`;
             }
             if (status === "rejected") {
@@ -1608,7 +1470,6 @@
                 syncStreamerPanelInputs();
                 updateYoutubeVideoStatusUI();
                 updateStreamerSoundUI();
-                syncWidgetAudioControlsUI();
                 panel.classList.remove("hidden");
                 bindButtonResilienceGuards();
                 fetchDonationsFromDb();
@@ -1741,7 +1602,6 @@
                     temp.style.position = "fixed";
                     temp.style.opacity = "0";
                     document.body.appendChild(temp);
-                    temp.focus();
                     temp.select();
                     copied = document.execCommand("copy");
                     temp.remove();
@@ -1945,7 +1805,6 @@
                 return;
             }
             markUidsAsPermanentlyDeleted(approvedUids);
-            clearSeenWidgetAlertsSession();
             const remaining = sourceList.filter(item => {
                 const u = String(item.alert_uid || "").trim();
                 const i = String(item.id || "").trim();
@@ -1972,7 +1831,6 @@
                     return;
                 }
                 markUidsAsPermanentlyDeleted(ids);
-                clearSeenWidgetAlertsSession();
                 syncDonationsState([]);
                 showToast("🧹 تم مسح جميع الطلبات من D1");
             } finally {
@@ -2000,6 +1858,11 @@
                 .slice(0, 3);
         }
 
+        function getSupporterInitial(name) {
+            const clean = String(name || "").trim();
+            return clean ? clean.charAt(0) : "★";
+        }
+
         function renderTopSupporters(items) {
             const widgetTopContainer = document.getElementById("widget-top-supporters-list");
             const sorted = getTopThreeSupporters(items);
@@ -2012,17 +1875,19 @@
             lastRenderedTopSignature = nextSignature;
 
             if (!sorted.length) {
-                widgetTopContainer.innerHTML = `<div class="py-2 text-center text-base font-black top-stroke-white-sm">لا يوجد داعمون معتمدون بعد</div>`;
+                widgetTopContainer.innerHTML = `<div class="py-2 text-sm text-slate-200 font-bold frameless-text-shadow">لا يوجد داعمون معتمدون بعد</div>`;
                 return;
             }
 
             widgetTopContainer.innerHTML = sorted.map(([name, amount], idx) => {
-                const formattedAmount = (Number(amount) || 0).toFixed(2);
+                const rankClass = idx === 0 ? "top-rank-1" : idx === 1 ? "top-rank-2" : "top-rank-3";
+                const initial = escapeHtml(getSupporterInitial(name));
                 return `
-                    <div class="top-board-row py-1 w-full overflow-hidden">
-                        <span class="font-black italic text-xl sm:text-2xl text-right top-stroke-cyan-sm">${idx + 1}</span>
-                        <span class="font-black italic text-xl sm:text-2xl text-center truncate px-2 top-stroke-white-sm">${escapeHtml(name)}</span>
-                        <span class="font-black italic text-lg sm:text-xl text-left shrink-0 top-stroke-cyan-sm">${formattedAmount} د.ل</span>
+                    <div class="top-board-row flex items-center gap-3 py-1.5 w-full overflow-hidden">
+                        <span class="top-rank-circle ${rankClass}">${idx + 1}</span>
+                        <span class="top-avatar-ring">${initial}</span>
+                        <span class="font-black text-xl sm:text-2xl text-white truncate frameless-text-shadow">${escapeHtml(name)}</span>
+                        <span class="font-black text-lg sm:text-xl text-emerald-300 shrink-0 frameless-text-shadow">${Number(amount) || 0} د.ل</span>
                     </div>
                 `;
             }).join("");
@@ -2167,7 +2032,7 @@
             }
             if (!copyUnlockDeadlineMs || Date.now() < copyUnlockDeadlineMs) {
                 const remSec = getRemainingCopySeconds();
-                showToast(remSec > 0 ? `⏳ يرجى انتظار ${remSec} ثانية بعد نسخ الكود` : "⚠️ اضغط على "نسخ الكود" أولاً وانتظر 20 ثانية");
+                showToast(remSec > 0 ? `⏳ يرجى انتظار ${remSec} ثانية بعد نسخ الكود` : "⚠️ اضغط على \"نسخ الكود\" أولاً وانتظر 20 ثانية");
                 updateTransferCooldownUI();
                 return;
             }
@@ -2294,19 +2159,11 @@
                     throw new Error(data.error || `HTTP ${response.status}`);
                 }
 
-                const nextStatus = normalizedAction === "approve" ? "approved" : "rejected";
                 const serverItem = Object.assign({}, data.item, {
-                    review_status: nextStatus,
-                    alert_notified: normalizedAction === "approve" ? 0 : data.item.alert_notified
+                    review_status: normalizedAction === "approve" ? "approved" : "rejected",
+                    alert_notified: normalizedAction === "approve" ? 0 : data.item.alert_notified,
+                    manual_approval_token: normalizedAction === "approve" ? "server-approved" : undefined
                 });
-
-                if (normalizedAction === "approve") {
-                    addToStoredIdSet(MANUALLY_APPROVED_UIDS_KEY, [rawUid, serverItem.alert_uid, serverItem.id]);
-                    removeFromStoredIdSet(MANUALLY_REJECTED_UIDS_KEY, [rawUid, serverItem.alert_uid, serverItem.id]);
-                } else {
-                    addToStoredIdSet(MANUALLY_REJECTED_UIDS_KEY, [rawUid, serverItem.alert_uid, serverItem.id]);
-                    removeFromStoredIdSet(MANUALLY_APPROVED_UIDS_KEY, [rawUid, serverItem.alert_uid, serverItem.id]);
-                }
 
                 const currentList = cachedDonations.length ? cachedDonations : getLocalDonations();
                 const serverId = String(serverItem.alert_uid || serverItem.id || rawUid);
@@ -2318,9 +2175,6 @@
                 saveLocalDonation(serverItem);
                 lastRenderedTopSignature = "";
                 syncDonationsState(nextList);
-                renderStreamerDonations(nextList);
-                renderApprovedSupporters(nextList);
-                renderTopSupporters(nextList);
 
                 if (normalizedAction === "approve" && broadcastChannel) {
                     broadcastChannel.postMessage({
@@ -2329,8 +2183,8 @@
                     });
                 }
                 showToast(normalizedAction === "approve"
-                    ? "✅ تم قبول الطلب ونقله إلى الداعمين المقبولين وإزالته من قائمة D1"
-                    : "❌ تم رفض الطلب وإزالته من قائمة D1");
+                    ? "✅ تم قبول الطلب في D1 وإرساله إلى رابط البث."
+                    : "❌ تم رفض الطلب وتحديث D1.");
             } catch (error) {
                 showToast(`⚠️ ${error.message || "لم يتم تغيير الطلب في الخادم"}`);
                 await fetchDonationsFromDb(true);
@@ -2358,53 +2212,33 @@
             window.__alertNextTimer = null;
         }
 
-        async function sendAlertAck(alertKeys) {
-            if (!isApiConfigured()) return;
-            const keys = Array.isArray(alertKeys)
-                ? [...new Set(alertKeys.map((k) => String(k || "").trim()).filter(Boolean))]
-                : [];
-            if (!keys.length) return;
-            keys.forEach((k) => pendingAlertAckIds.add(k));
-            if (isAlertAckInProgress) return;
+        async function flushAlertAcknowledgements() {
+            if (isAlertAckInProgress || !pendingAlertAckIds.size || !isApiConfigured()) return;
             isAlertAckInProgress = true;
+            const ids = Array.from(pendingAlertAckIds).slice(0, 20);
             try {
-                const batch = Array.from(pendingAlertAckIds).slice(0, 20);
                 const res = await fetch(`${API_BASE_URL}/api/alerts/ack`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ ids: batch, alert_uids: batch })
+                    body: JSON.stringify({ ids })
                 });
                 if (res.ok) {
                     const data = await res.json().catch(() => ({}));
-                    if (data && data.ok) {
-                        batch.forEach((id) => pendingAlertAckIds.delete(id));
-                    }
+                    if (data && data.ok) ids.forEach((id) => pendingAlertAckIds.delete(id));
                 }
             } catch (e) {
+                // Keep IDs queued; the next poll retries them.
             } finally {
                 isAlertAckInProgress = false;
             }
         }
 
-        async function flushAlertAcknowledgements() {
-            if (!pendingAlertAckIds.size) return;
-            await sendAlertAck(Array.from(pendingAlertAckIds));
-        }
-
         function finishCurrentAlert() {
             clearActiveAlertTimers();
-            const ackKeys = [];
-            if (activeAlertStableId) {
-                markWidgetAlertAsSeen(activeAlertStableId);
-                ackKeys.push(activeAlertStableId);
-                activeAlertStableId = "";
-            }
             if (activeAlertDbId > 0) {
-                ackKeys.push(String(activeAlertDbId));
+                pendingAlertAckIds.add(activeAlertDbId);
                 activeAlertDbId = 0;
-            }
-            if (ackKeys.length) {
-                sendAlertAck(ackKeys);
+                flushAlertAcknowledgements();
             }
             const card = document.getElementById("live-alert-card");
             const localVideo = document.getElementById("alert-local-video");
@@ -2424,7 +2258,6 @@
             if (scrim) scrim.classList.add("hidden");
             if (card) card.classList.add("hidden");
 
-            isShowingAlert = false;
             window.__alertNextTimer = setTimeout(() => processNextAlert(), 400);
         }
 
@@ -2434,6 +2267,10 @@
             const cleanItem = stripDonorPhoneArtifacts(item);
             const stableId = String(cleanItem.alert_uid || cleanItem.id || "").trim();
             if (stableId && seenWidgetAlertIds.has(stableId)) return;
+            if (stableId) {
+                seenWidgetAlertIds.add(stableId);
+                lastSeenAlertId = stableId;
+            }
             cleanItem.id = stableId || cleanItem.id;
             cleanItem.db_id = Number(cleanItem.db_id || cleanItem.database_id || 0) || 0;
             alertQueue.push(cleanItem);
@@ -2442,10 +2279,9 @@
 
         async function playLocalVideoFull(videoEl, videoUrl) {
             if (!videoEl || !videoUrl) return false;
-            videoEl.src = videoUrl;
+            preloadLocalVideo(videoUrl);
+            videoEl.muted = false;
             videoEl.currentTime = 0;
-            videoEl.muted = isWidgetAudioMuted();
-            videoEl.volume = getWidgetVolumeLevel();
             videoEl.classList.remove("hidden");
 
             return new Promise((resolve) => {
@@ -2460,14 +2296,17 @@
                 videoEl.onended = () => done(true);
                 videoEl.onerror = () => done(false);
 
-                videoEl.play().catch(async () => {
-                    videoEl.muted = true;
+                const tryPlay = async () => {
                     try {
                         await videoEl.play();
-                    } catch (mutedErr) {
-                        done(false);
+                    } catch (err) {
+                        videoEl.muted = true;
+                        try { await videoEl.play(); } catch (mutedErr) { done(false); }
                     }
-                });
+                };
+
+                if (videoEl.readyState >= 2) tryPlay();
+                else videoEl.addEventListener("canplay", tryPlay, { once: true });
             });
         }
 
@@ -2480,15 +2319,9 @@
             isShowingAlert = true;
             const current = stripDonorPhoneArtifacts(alertQueue.shift());
             activeAlertDbId = Number(current.db_id || 0) || 0;
-            activeAlertStableId = String(current.alert_uid || current.id || "").trim();
-
-            if (activeAlertStableId) {
-                markWidgetAlertAsSeen(activeAlertStableId);
-            }
 
             if (!isExplicitlyApprovedForLiveStream(current)) {
                 activeAlertDbId = 0;
-                activeAlertStableId = "";
                 isShowingAlert = false;
                 processNextAlert();
                 return;
@@ -2538,6 +2371,7 @@
 
         async function pollApprovedLiveAlertsForWidget() {
             if (!isWidgetMode() || !isApiConfigured()) return;
+            // Retry any acknowledgements that failed after a previous alert finished.
             flushAlertAcknowledgements();
             try {
                 const res = await fetch(`${API_BASE_URL}/api/alerts/pending-dispatch?_t=${Date.now()}`, { cache: "no-store" });
@@ -2548,7 +2382,7 @@
                 alerts.forEach((alert) => {
                     if (!alert || alert.review_status === "rejected") return;
                     const stableId = String(alert.alert_uid || alert.id || "").trim();
-                    if (!stableId || seenWidgetAlertIds.has(stableId)) return;
+                    if (!stableId) return;
 
                     enqueueAlert(stripDonorPhoneArtifacts({
                         id: stableId,
@@ -2574,12 +2408,7 @@
                 broadcastChannel = new BroadcastChannel("cgtevil_live_alerts_channel");
                 broadcastChannel.onmessage = (event) => {
                     if (!event || !event.data) return;
-                    if (event.data.type === "WIDGET_AUDIO_STATE" && event.data.payload) {
-                        safeStorageSet(WIDGET_MUTED_STORAGE_KEY, event.data.payload.muted ? "1" : "0");
-                        safeStorageSet(WIDGET_VOLUME_STORAGE_KEY, String(Math.round((Number(event.data.payload.volume) ?? 1) * 100)));
-                        applyWidgetAudioToMedia();
-                        syncWidgetAudioControlsUI();
-                    } else if (event.data.type === "DONATIONS_UPDATED" && event.data.payload && Array.isArray(event.data.payload.items)) {
+                    if (event.data.type === "DONATIONS_UPDATED" && event.data.payload && Array.isArray(event.data.payload.items)) {
                         if (event.data.payload.forceTopRefresh) lastRenderedTopSignature = "";
                         syncDonationsState(event.data.payload.items);
                     } else if (event.data.type === "LIVE_ALERT_DISPATCH" && event.data.payload && isWidgetMode()) {
@@ -2589,7 +2418,6 @@
             } catch (e) {}
 
             if (isWidgetMode()) {
-                loadSeenWidgetAlerts();
                 purgeAllStoredWidgetAlerts();
                 preloadLocalVideo(activeLocalVideoUrl);
                 pollApprovedLiveAlertsForWidget();
@@ -2614,6 +2442,7 @@
             renderTopSupporters(getLocalDonations());
             fetchDonationsFromDb(true);
         }
+
 
         function runSafeUiAction(fnName, args = [], buttonEl = null) {
             const fn = typeof window[fnName] === "function" ? window[fnName] : null;
@@ -2689,9 +2518,6 @@
         function exposeGlobalButtonHandlers() {
             const handlers = {
                 toggleStreamerSoundAlert,
-                toggleWidgetAudioSetting,
-                updateWidgetVolumeSetting,
-                triggerTestDonationOnWidgetLink,
                 openLoginModal,
                 closeLoginModal,
                 submitStreamerLogin,
@@ -2741,7 +2567,6 @@
             if (isTopWidgetMode()) {
                 activateTopWidgetView();
             } else if (isWidgetMode()) {
-                loadSeenWidgetAlerts();
                 sessionStorage.removeItem(WIDGET_CURSOR_STORAGE_KEY);
                 purgeAllStoredWidgetAlerts();
                 document.body.classList.add("widget-mode");
@@ -2754,7 +2579,6 @@
                 updateAuthUI();
                 updateNetworkAmountUI();
                 updateYoutubeVideoStatusUI();
-                syncWidgetAudioControlsUI();
                 wasCooldownActive = getRemainingCooldownMs() > 0;
                 updateTransferCooldownUI();
                 clearInterval(window.__cooldownInterval);
@@ -2795,7 +2619,6 @@
             if (isTopWidgetMode()) {
                 activateTopWidgetView();
             } else if (isWidgetMode()) {
-                loadSeenWidgetAlerts();
                 sessionStorage.removeItem(WIDGET_CURSOR_STORAGE_KEY);
                 purgeAllStoredWidgetAlerts();
                 document.body.classList.remove("top-widget-mode");
