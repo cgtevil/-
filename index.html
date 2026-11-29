@@ -106,6 +106,44 @@
     </div>
 
     <div id="widget-view" class="hidden fixed inset-0 w-screen h-screen flex items-center justify-center pointer-events-none">
+        <div id="widget-controls-panel" class="pointer-events-auto fixed bottom-4 right-4 z-40 max-w-sm w-[calc(100vw-2rem)] rounded-2xl bg-slate-950/90 border border-white/15 backdrop-blur-md p-3.5 shadow-2xl space-y-3 text-xs">
+            <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                <span class="font-black text-emerald-300">🎛️ تحكم رابط تنبيهات تيك توك</span>
+                <button id="btn-toggle-widget-controls" type="button" onclick="toggleWidgetControlsCollapse()" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-[11px] cursor-pointer">
+                    تصغير
+                </button>
+            </div>
+
+            <div id="widget-controls-body" class="space-y-3">
+                <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-200">🔊 التحكم بالصوت</span>
+                        <button id="btn-widget-mute-toggle" type="button" onclick="toggleWidgetAudioMute()" class="px-2.5 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[11px] cursor-pointer transition">
+                            الصوت مفعل
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-slate-400">المستوى:</span>
+                        <input id="widget-volume-slider" type="range" min="0" max="100" step="5" value="100" oninput="setWidgetVolumeFromSlider(this.value)" class="flex-1 accent-emerald-400 cursor-pointer">
+                        <span id="widget-volume-value" class="font-black text-emerald-300 w-10 text-left">100%</span>
+                    </div>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-amber-300">🧪 إرسال دعم تجريبي</span>
+                        <button type="button" onclick="sendTestDonationAlert()" class="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] cursor-pointer transition">
+                            🚀 إرسال تجريبي
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <input id="test-alert-donor" type="text" maxlength="30" placeholder="الاسم (اختياري)" class="col-span-2 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-white text-[11px] focus:border-amber-400 focus:outline-none">
+                        <input id="test-alert-amount" type="number" min="1" max="9999" value="25" placeholder="المبلغ" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-white text-[11px] font-bold text-center focus:border-amber-400 focus:outline-none">
+                    </div>
+                    <input id="test-alert-message" type="text" maxlength="90" placeholder="رسالة الدعم التجريبي..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-white text-[11px] focus:border-amber-400 focus:outline-none">
+                </div>
+            </div>
+        </div>
         <div id="live-alert-card" class="hidden alert-anim relative w-full h-full flex items-center justify-center overflow-hidden">
             <div class="full-video-stage relative flex items-center justify-center">
                 <video id="alert-local-video" class="hidden w-full h-full object-contain" preload="auto" playsinline></video>
@@ -532,6 +570,121 @@
         let isShowingAlert = false;
         let lastSeenAlertId = "";
         let broadcastChannel = null;
+        const WIDGET_VOLUME_STORAGE_KEY = "cgtevil_widget_volume";
+        const WIDGET_MUTED_STORAGE_KEY = "cgtevil_widget_muted";
+        let widgetVolumeLevel = 1.0;
+        let isWidgetMuted = false;
+
+        function loadWidgetAudioSettings() {
+            const rawVol = Number(safeStorageGet(WIDGET_VOLUME_STORAGE_KEY));
+            if (Number.isFinite(rawVol) && rawVol >= 0 && rawVol <= 100) {
+                widgetVolumeLevel = rawVol / 100;
+            } else {
+                widgetVolumeLevel = 1.0;
+            }
+            isWidgetMuted = safeStorageGet(WIDGET_MUTED_STORAGE_KEY) === "1";
+            applyWidgetAudioToMedia();
+            updateWidgetAudioControlUI();
+        }
+
+        function applyWidgetAudioToMedia() {
+            const localVideo = document.getElementById("alert-local-video");
+            if (localVideo) {
+                localVideo.muted = Boolean(isWidgetMuted);
+                localVideo.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
+            }
+        }
+
+        function updateWidgetAudioControlUI() {
+            const muteBtn = document.getElementById("btn-widget-mute-toggle");
+            const slider = document.getElementById("widget-volume-slider");
+            const valLabel = document.getElementById("widget-volume-value");
+            const pct = Math.round(widgetVolumeLevel * 100);
+
+            if (slider && String(slider.value) !== String(pct)) {
+                slider.value = String(pct);
+            }
+            if (valLabel) {
+                valLabel.textContent = isWidgetMuted ? "مكتوم" : `${pct}%`;
+            }
+            if (muteBtn) {
+                if (isWidgetMuted) {
+                    muteBtn.textContent = "🔇 الصوت مكتوم";
+                    muteBtn.className = "px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 font-black text-[11px] cursor-pointer transition";
+                } else {
+                    muteBtn.textContent = "🔊 الصوت مفعل";
+                    muteBtn.className = "px-2.5 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[11px] cursor-pointer transition";
+                }
+            }
+        }
+
+        function toggleWidgetAudioMute() {
+            isWidgetMuted = !isWidgetMuted;
+            if (!isWidgetMuted && widgetVolumeLevel <= 0) {
+                widgetVolumeLevel = 0.8;
+                safeStorageSet(WIDGET_VOLUME_STORAGE_KEY, "80");
+            }
+            safeStorageSet(WIDGET_MUTED_STORAGE_KEY, isWidgetMuted ? "1" : "0");
+            applyWidgetAudioToMedia();
+            updateWidgetAudioControlUI();
+            showToast(isWidgetMuted ? "🔇 تم كتم صوت التنبيهات" : "🔊 تم تفعيل صوت التنبيهات");
+        }
+
+        function setWidgetVolumeFromSlider(rawVal) {
+            const pct = Math.max(0, Math.min(100, Number(rawVal) || 0));
+            widgetVolumeLevel = pct / 100;
+            if (pct > 0 && isWidgetMuted) {
+                isWidgetMuted = false;
+                safeStorageSet(WIDGET_MUTED_STORAGE_KEY, "0");
+            }
+            safeStorageSet(WIDGET_VOLUME_STORAGE_KEY, String(pct));
+            applyWidgetAudioToMedia();
+            updateWidgetAudioControlUI();
+        }
+
+        function toggleWidgetControlsCollapse() {
+            const body = document.getElementById("widget-controls-body");
+            const btn = document.getElementById("btn-toggle-widget-controls");
+            if (!body || !btn) return;
+            const willCollapse = !body.classList.contains("hidden");
+            body.classList.toggle("hidden", willCollapse);
+            btn.textContent = willCollapse ? "توسيع" : "تصغير";
+        }
+
+        function sendTestDonationAlert() {
+            if (!isWidgetMode()) return;
+            const donorInput = document.getElementById("test-alert-donor");
+            const amountInput = document.getElementById("test-alert-amount");
+            const msgInput = document.getElementById("test-alert-message");
+
+            const donorName = (donorInput?.value || "").trim() || "داعم تجريبي";
+            const parsedAmt = Number(amountInput?.value);
+            const amount = Number.isFinite(parsedAmt) && parsedAmt > 0 ? Math.round(parsedAmt) : 25;
+            const message = (msgInput?.value || "").trim() || "اختبار تنبيه دعم مباشر على تيك توك!";
+            const testId = "test_alert_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
+
+            const testPayload = {
+                id: testId,
+                alert_uid: testId,
+                db_id: 0,
+                is_manual_test: true,
+                review_status: "approved",
+                streamer_username: CORRECT_STREAMER_USER,
+                donor_name: donorName,
+                amount: amount,
+                message: message,
+                network: "libyana",
+                video_url: activeLocalVideoUrl,
+                youtube_video_id: activeYoutubeVideoId,
+                created_at: new Date().toISOString()
+            };
+
+            alertQueue.push(stripDonorPhoneArtifacts(testPayload));
+            if (!isShowingAlert) {
+                processNextAlert();
+            }
+            showToast(`🧪 تم إرسال دعم تجريبي باسم: ${donorName}`);
+        }
 
         function loadSeenWidgetAlerts() {
             try {
@@ -2330,7 +2483,8 @@
             if (!videoEl || !videoUrl) return false;
             videoEl.src = videoUrl;
             videoEl.currentTime = 0;
-            videoEl.muted = false;
+            videoEl.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
+            videoEl.muted = Boolean(isWidgetMuted);
             videoEl.classList.remove("hidden");
 
             return new Promise((resolve) => {
@@ -2591,7 +2745,11 @@
                 clearYoutubeAlertVideo,
                 copyWidgetUrl,
                 copyRoleLink,
-                renewTopSupportersInSupportPage
+                renewTopSupportersInSupportPage,
+                toggleWidgetAudioMute,
+                setWidgetVolumeFromSlider,
+                toggleWidgetControlsCollapse,
+                sendTestDonationAlert
             };
             Object.keys(handlers).forEach((name) => {
                 if (typeof handlers[name] === "function") {
@@ -2618,6 +2776,7 @@
             if (isTopWidgetMode()) {
                 activateTopWidgetView();
             } else if (isWidgetMode()) {
+                loadWidgetAudioSettings();
                 loadSeenWidgetAlerts();
                 sessionStorage.removeItem(WIDGET_CURSOR_STORAGE_KEY);
                 purgeAllStoredWidgetAlerts();
