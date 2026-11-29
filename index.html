@@ -357,36 +357,54 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                <div class="p-4 rounded-2xl bg-slate-950/75 border border-emerald-400/30 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-black text-emerald-300">🔊 التحكم بالصوت</span>
-                        <button id="btn-widget-mute-toggle" type="button" onclick="toggleWidgetAudioMute()" class="px-3 py-1 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[11px] cursor-pointer transition">
-                            الصوت مفعل
-                        </button>
+            <div class="p-4 rounded-2xl bg-slate-950/80 border border-cyan-400/30 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                    <div>
+                        <span class="text-xs font-black text-cyan-300">📺 ربط التحكم بالصوت والدعم التجريبي مع رابط بث تيك توك</span>
+                        <p class="text-[11px] text-slate-400">الرابط نظيف تماماً بدون إضافة إعدادات الصوت أو التجربة داخله، ومرتبط مباشرة بمشغّل البث.</p>
                     </div>
-                    <p class="text-[11px] text-slate-400 leading-relaxed">
-                        تحكم في مستوى صوت التنبيهات والفيديو المربوط برابط البث المباشر.
-                    </p>
-                    <div class="flex items-center gap-2 pt-1">
-                        <span class="text-[11px] font-bold text-slate-300">المستوى:</span>
-                        <input id="widget-volume-slider" type="range" min="0" max="100" step="5" value="100" oninput="setWidgetVolumeFromSlider(this.value)" class="flex-1 accent-emerald-400 cursor-pointer">
-                        <span id="widget-volume-value" class="font-black text-emerald-300 text-xs w-11 text-left">100%</span>
+                    <div class="flex items-center gap-2">
+                        <input id="widget-url-input" type="text" readonly class="hidden">
+                        <button type="button" onclick="copyWidgetUrl()" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer transition">
+                            نسخ رابط البث
+                        </button>
+                        <a id="open-widget-link-btn" href="https://cgtevil.github.io/-/?widget=true#/d/cgtevil" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 font-bold text-xs flex items-center transition">
+                            فتح البث
+                        </a>
                     </div>
                 </div>
 
-                <div class="p-4 rounded-2xl bg-slate-950/75 border border-amber-400/30 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-black text-amber-300">🧪 إرسال دعم تجريبي</span>
-                        <button type="button" onclick="sendTestDonationAlert()" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] cursor-pointer transition">
-                            🚀 إرسال تجريبي
-                        </button>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-emerald-400/30 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-black text-emerald-300">🔊 التحكم بالصوت</span>
+                            <button id="btn-widget-mute-toggle" type="button" onclick="toggleWidgetAudioMute()" class="px-3 py-1 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[11px] cursor-pointer transition">
+                                الصوت مفعل
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400 leading-relaxed">
+                            تحكم في مستوى صوت التنبيهات والفيديو المربوط برابط البث المباشر.
+                        </p>
+                        <div class="flex items-center gap-2 pt-1">
+                            <span class="text-[11px] font-bold text-slate-300">المستوى:</span>
+                            <input id="widget-volume-slider" type="range" min="0" max="100" step="5" value="100" oninput="setWidgetVolumeFromSlider(this.value)" class="flex-1 accent-emerald-400 cursor-pointer">
+                            <span id="widget-volume-value" class="font-black text-emerald-300 text-xs w-11 text-left">100%</span>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <input id="test-alert-donor" type="text" maxlength="30" placeholder="اسم الداعم" class="col-span-2 px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-white text-xs focus:border-amber-400 focus:outline-none">
-                        <input id="test-alert-amount" type="number" min="1" max="9999" value="25" placeholder="المبلغ" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-white/15 text-white text-xs font-bold text-center focus:border-amber-400 focus:outline-none">
+
+                    <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-amber-400/30 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-black text-amber-300">🧪 إرسال دعم تجريبي</span>
+                            <button type="button" onclick="sendTestDonationAlert()" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] cursor-pointer transition">
+                                🚀 إرسال تجريبي
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <input id="test-alert-donor" type="text" maxlength="30" placeholder="اسم الداعم" class="col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-white text-xs focus:border-amber-400 focus:outline-none">
+                            <input id="test-alert-amount" type="number" min="1" max="9999" value="25" placeholder="المبلغ" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-white/15 text-white text-xs font-bold text-center focus:border-amber-400 focus:outline-none">
+                        </div>
+                        <input id="test-alert-message" type="text" maxlength="90" placeholder="رسالة الدعم التجريبي..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-white text-xs focus:border-amber-400 focus:outline-none">
                     </div>
-                    <input id="test-alert-message" type="text" maxlength="90" placeholder="رسالة الدعم التجريبي..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-white text-xs focus:border-amber-400 focus:outline-none">
                 </div>
             </div>
 
@@ -443,19 +461,6 @@
                     </button>
                 </div>
                 <div id="youtube-video-status" class="text-xs text-slate-300"></div>
-            </div>
-
-            <div class="space-y-2">
-                <label class="block text-xs font-bold text-amber-300">رابط البث المباشر المخصص (TikTok Live Studio) — يعرض الفيديو هنا فقط بعد القبول من D1</label>
-                <div class="flex flex-wrap gap-2">
-                    <input id="widget-url-input" type="text" readonly class="flex-1 min-w-[210px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-xs text-slate-200">
-                    <button type="button" onclick="copyWidgetUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer">
-                        نسخ الرابط
-                    </button>
-                    <a id="open-widget-link-btn" href="https://cgtevil.github.io/-/?widget=true#/d/cgtevil" target="_blank" rel="noopener" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 font-bold text-xs flex items-center">
-                        فتح رابط البث
-                    </a>
-                </div>
             </div>
 
             <div class="space-y-2">
@@ -681,14 +686,15 @@
                 network: "libyana",
                 video_url: activeLocalVideoUrl,
                 youtube_video_id: activeYoutubeVideoId,
+                audio_settings: {
+                    muted: Boolean(isWidgetMuted),
+                    volume: Math.max(0, Math.min(1, widgetVolumeLevel))
+                },
                 created_at: new Date().toISOString()
             });
 
             if (isWidgetMode()) {
-                alertQueue.push(testPayload);
-                if (!isShowingAlert) {
-                    processNextAlert();
-                }
+                enqueueAlert(testPayload);
             }
 
             try {
@@ -700,7 +706,7 @@
                 }
             } catch (e) {}
 
-            showToast(`🧪 تم إرسال دعم تجريبي باسم: ${donorName} (${amount} د.ل)`);
+            showToast(`🧪 تم إرسال دعم تجريبي مرتبط برابط البث: ${donorName} (${amount} د.ل)`);
         }
 
         function loadSeenWidgetAlerts() {
@@ -2634,6 +2640,16 @@
                         if (event.data.payload.forceTopRefresh) lastRenderedTopSignature = "";
                         syncDonationsState(event.data.payload.items);
                     } else if (event.data.type === "LIVE_ALERT_DISPATCH" && event.data.payload && isWidgetMode()) {
+                        if (event.data.payload.audio_settings) {
+                            if (typeof event.data.payload.audio_settings.muted === "boolean") {
+                                isWidgetMuted = event.data.payload.audio_settings.muted;
+                            }
+                            if (typeof event.data.payload.audio_settings.volume === "number") {
+                                widgetVolumeLevel = Math.max(0, Math.min(1, event.data.payload.audio_settings.volume));
+                            }
+                            applyWidgetAudioToMedia();
+                            updateWidgetAudioControlUI();
+                        }
                         enqueueAlert(event.data.payload);
                     } else if (event.data.type === "WIDGET_AUDIO_UPDATED" && event.data.payload) {
                         if (typeof event.data.payload.muted === "boolean") {
