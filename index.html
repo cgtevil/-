@@ -1,265 +1,2688 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الدعم المحلي الليبي — صفحة البث والدعم</title>
-  <style>
-    :root {
-      --bg-dark: #0f131a;
-      --card-bg: #171d28;
-      --accent: #22c55e;
-      --accent-hover: #16a34a;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --border: #262f3f;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      line-height: 1.6;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 520px;
-      background-color: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px 24px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
-    }
-
-    .badge {
-      display: inline-block;
-      background-color: rgba(34, 197, 94, 0.14);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 12px;
-    }
-
-    h1 {
-      font-size: 1.5rem;
-      margin-bottom: 8px;
-    }
-
-    p.subtitle {
-      color: var(--text-muted);
-      font-size: 0.95rem;
-      margin-bottom: 22px;
-    }
-
-    .field {
-      margin-bottom: 16px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.9rem;
-      font-weight: 600;
-      margin-bottom: 6px;
-      color: #e5e7eb;
-    }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background-color: #0e1218;
-      color: var(--text-main);
-      font-size: 0.95rem;
-      outline: none;
-      transition: border-color 0.2s ease;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--accent);
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 78px;
-    }
-
-    .ussd-box {
-      background-color: #0e1218;
-      border: 1px dashed #374151;
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin: 18px 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .ussd-code {
-      font-family: Consolas, Monaco, monospace;
-      font-size: 1rem;
-      color: #86efac;
-      direction: ltr;
-      text-align: left;
-      word-break: break-all;
-    }
-
-    .btn {
-      width: 100%;
-      padding: 12px 16px;
-      border: none;
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background-color 0.2s ease, transform 0.1s ease;
-    }
-
-    .btn-primary {
-      background-color: var(--accent);
-      color: #052e16;
-    }
-
-    .btn-primary:hover {
-      background-color: var(--accent-hover);
-      color: #ffffff;
-    }
-
-    .btn-copy {
-      width: auto;
-      padding: 8px 14px;
-      font-size: 0.85rem;
-      background-color: #232c3d;
-      color: var(--text-main);
-      flex-shrink: 0;
-    }
-
-    .btn-copy:hover {
-      background-color: #2f3b52;
-    }
-
-    .btn:active {
-      transform: scale(0.99);
-    }
-
-    .status-msg {
-      margin-top: 14px;
-      font-size: 0.9rem;
-      text-align: center;
-      min-height: 22px;
-      color: #4ade80;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دعم البث المباشر - cgtevil</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        body.widget-mode,
+        body.top-widget-mode {
+            background: transparent !important;
+            overflow: hidden !important;
+        }
+        .glass-card {
+            background: rgba(17, 24, 39, 0.88);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .top-overlay-card {
+            background: transparent !important;
+            backdrop-filter: none !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .top-stroke-white {
+            color: #ffffff;
+            -webkit-text-stroke: 5px #000000;
+            paint-order: stroke fill;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.9);
+        }
+        .top-stroke-cyan {
+            color: #29b6f6;
+            -webkit-text-stroke: 5px #000000;
+            paint-order: stroke fill;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.9);
+        }
+        .top-stroke-white-sm {
+            color: #ffffff;
+            -webkit-text-stroke: 4px #000000;
+            paint-order: stroke fill;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+        }
+        .top-stroke-cyan-sm {
+            color: #29b6f6;
+            -webkit-text-stroke: 4px #000000;
+            paint-order: stroke fill;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+        }
+        .top-board-row {
+            background: transparent;
+            border: none;
+            display: grid;
+            grid-template-columns: 36px 1fr auto;
+            align-items: center;
+            gap: 12px;
+        }
+        @keyframes alertPop {
+            0% {
+                opacity: 0;
+                transform: translateY(-16px) scale(0.97);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .alert-anim {
+            animation: alertPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .frameless-text-shadow {
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 3px rgba(0, 0, 0, 0.98);
+        }
+        .alert-stack-above-center {
+            transform: translateY(-6.5vh);
+        }
+        @media (min-width: 640px) {
+            .alert-stack-above-center {
+                transform: translateY(-7.5vh);
+            }
+        }
+        .full-video-stage {
+            width: 100vw;
+            max-width: 100%;
+            aspect-ratio: 16 / 9;
+            max-height: 100vh;
+        }
+    </style>
 </head>
-<body>
-  <main class="container">
-    <span class="badge">الدعم المحلي الليبي</span>
-    <h1>إرسال دعم برصيد</h1>
-    <p class="subtitle">اختر الشبكة وأدخل قيمة الرصيد ثم انسخ رمز التحويل لإتمام الدعم أثناء البث.</p>
+<body class="selection:bg-emerald-500 selection:text-slate-950">
 
-    <form id="supportForm">
-      <div class="field">
-        <label for="donorName">اسم الداعم (اختياري)</label>
-        <input type="text" id="donorName" name="donorName" placeholder="اكتب اسمك ليظهر في البث" />
-      </div>
+    <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-slate-900/95 border border-emerald-500/40 text-emerald-300 font-bold text-sm shadow-2xl">
+        <span id="toast-text"></span>
+    </div>
 
-      <div class="field">
-        <label for="network">الشبكة</label>
-        <select id="network" name="network">
-          <option value="libyana">ليبيانا (Libyana)</option>
-          <option value="almadar">المدار الجديد (Almadar)</option>
-        </select>
-      </div>
+    <div id="widget-view" class="hidden fixed inset-0 w-screen h-screen flex items-center justify-center pointer-events-none">
+        <div id="live-alert-card" class="hidden alert-anim relative w-full h-full flex items-center justify-center overflow-hidden">
+            <div class="full-video-stage relative flex items-center justify-center">
+                <video id="alert-local-video" class="hidden w-full h-full object-contain" preload="auto" playsinline></video>
+                <iframe id="alert-youtube-frame" class="hidden w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+            </div>
 
-      <div class="field">
-        <label for="amount">قيمة الرصيد (د.ل)</label>
-        <input type="number" id="amount" name="amount" min="1" step="any" value="5" required />
-      </div>
+            <div id="alert-video-scrim" class="hidden absolute inset-0 bg-gradient-to-b from-transparent via-black/45 to-transparent z-10"></div>
 
-      <div class="field">
-        <label for="message">رسالة للبث (اختياري)</label>
-        <textarea id="message" name="message" placeholder="اكتب رسالتك هنا..."></textarea>
-      </div>
+            <div class="absolute inset-0 px-5 flex flex-col items-center justify-center text-center z-20">
+                <div class="alert-stack-above-center flex flex-col items-center justify-center space-y-1">
+                    <div class="flex flex-wrap items-center justify-center gap-2.5 text-base sm:text-lg font-extrabold frameless-text-shadow">
+                        <span id="alert-donor-name" class="text-white">داعم كريم</span>
+                        <span class="text-amber-300">•</span>
+                        <span class="inline-flex items-center gap-1 text-emerald-300">
+                            <span id="alert-amount">10</span>
+                            <span class="text-sm font-bold">د.ل</span>
+                        </span>
+                    </div>
 
-      <div class="ussd-box">
-        <div>
-          <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px;">رمز التحويل الجاهز:</div>
-          <div class="ussd-code" id="ussdDisplay">*150*0910000000*5#</div>
+                    <p id="alert-message" class="max-w-2xl text-sm sm:text-base font-semibold text-amber-100 frameless-text-shadow line-clamp-2">
+                        بث موفق يا أسطورة!
+                    </p>
+                </div>
+            </div>
         </div>
-        <button type="button" class="btn btn-copy" id="copyBtn">نسخ الرمز</button>
-      </div>
+    </div>
 
-      <button type="submit" class="btn btn-primary">تأكيد وإرسال التنبيه</button>
-      <div class="status-msg" id="statusMsg"></div>
-    </form>
-  </main>
+    <div id="top-widget-view" class="hidden fixed inset-0 w-screen h-screen p-5 flex items-start justify-start pointer-events-none">
+        <div class="top-overlay-card w-full max-w-[440px] space-y-3">
+            <div class="flex items-center justify-center">
+                <span class="text-3xl sm:text-4xl font-black tracking-wide">
+                    <span class="top-stroke-white">أفضل</span>
+                    <span class="top-stroke-cyan">الداعمين</span>
+                </span>
+            </div>
+            <div id="widget-top-supporters-list" class="space-y-2.5">
+                <div class="py-2 text-center text-base font-black top-stroke-white-sm">
+                    لا يوجد داعمون معتمدون بعد
+                </div>
+            </div>
+        </div>
+    </div>
 
-  <script>
-    const TARGET_NUMBER = "0910000000"; // غيّر هذا الرقم إلى رقم هاتفك الحقيقي
+    <div id="main-app-view" class="min-h-screen flex flex-col">
+        <header class="w-full border-b border-white/10 bg-slate-950/75 backdrop-blur-md sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg shadow-emerald-500/20">
+                        C
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                            <span>دعم البث المباشر</span>
+                            <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">@cgt_evil</span>
+                        </h1>
+                        <p class="text-xs text-slate-400">تحويل فوري عبر ليبيانا والمدار وعرض الفيديو حصراً في رابط البث بعد القبول من D1</p>
+                    </div>
+                </div>
 
-    const networkSelect = document.getElementById("network");
-    const amountInput = document.getElementById("amount");
-    const ussdDisplay = document.getElementById("ussdDisplay");
-    const copyBtn = document.getElementById("copyBtn");
-    const supportForm = document.getElementById("supportForm");
-    const statusMsg = document.getElementById("statusMsg");
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-toggle-sound" type="button" onclick="toggleStreamerSoundAlert()" class="hidden px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs sm:text-sm font-black text-emerald-200 transition cursor-pointer">
+                        🔔 تفعيل صوت التنبيهات
+                    </button>
+                    <button id="btn-open-login" type="button" onclick="openLoginModal()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs sm:text-sm font-bold text-slate-200 transition cursor-pointer">
+                        🔐 دخول الستريمر
+                    </button>
+                    <button id="btn-open-panel" type="button" onclick="toggleStreamerPanel(true)" class="hidden px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black transition shadow-lg shadow-amber-400/20 cursor-pointer">
+                        ⚙️ لوحة الستريمر
+                    </button>
+                </div>
+            </div>
+        </header>
 
-    function buildUssdCode() {
-      const net = networkSelect.value;
-      const amt = amountInput.value && Number(amountInput.value) > 0 ? Number(amountInput.value) : 5;
-      if (net === "libyana") {
-        return `*150*${TARGET_NUMBER}*${amt}#`;
-      }
-      return `*525*${TARGET_NUMBER}*${amt}#`;
-    }
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6">
+                <div class="space-y-1">
+                    <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        دعم فوري ومباشر
+                    </span>
+                    <h2 class="text-2xl font-black text-white">ادعم الستريمر واظهر على شاشة البث</h2>
+                    <p class="text-sm text-slate-400">اكتب اسمك واختر الشبكة والمبلغ ثم نفّذ التحويل. أدخل آخر 4 أرقام كمرجع للمراجعة اليدوية فقط، ثم أرسل الطلب.</p>
+                </div>
 
-    function refreshCode() {
-      ussdDisplay.textContent = buildUssdCode();
-    }
+                <div class="space-y-2">
+                    <label class="block text-sm font-bold text-slate-200">1. اختر شركة الاتصالات</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="net-libyana" type="button" onclick="selectNetwork('libyana')" class="p-3.5 rounded-2xl border-2 border-emerald-400 bg-emerald-500/15 text-white font-extrabold flex flex-col items-center justify-center gap-1 transition cursor-pointer">
+                            <span class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                                <span>ليبيانا (Libyana)</span>
+                            </span>
+                            <span class="text-[11px] font-bold text-emerald-300">من 3 إلى 50 د.ل</span>
+                        </button>
+                        <button id="net-almadar" type="button" onclick="selectNetwork('almadar')" class="p-3.5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 font-extrabold flex flex-col items-center justify-center gap-1 transition cursor-pointer">
+                            <span class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-sky-400"></span>
+                                <span>المدار (Almadar)</span>
+                            </span>
+                            <span class="text-[11px] font-bold text-sky-300">من 3 إلى 20 د.ل</span>
+                        </button>
+                    </div>
+                </div>
 
-    networkSelect.addEventListener("change", refreshCode);
-    amountInput.addEventListener("input", refreshCode);
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="input-amount" class="block text-sm font-bold text-slate-200">2. حدد قيمة الدعم (د.ل)</label>
+                        <span id="amount-limits-badge" class="text-xs font-extrabold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
+                            ليبيانا: الحد الأدنى 3 د.ل • الحد الأقصى 50 د.ل
+                        </span>
+                    </div>
+                    <div id="preset-amounts-grid" class="grid grid-cols-4 gap-2.5">
+                        <button type="button" data-preset="3" onclick="setPresetAmount(3)" class="preset-btn py-2.5 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 font-black text-sm text-white transition cursor-pointer">3 د.ل</button>
+                        <button type="button" data-preset="10" onclick="setPresetAmount(10)" class="preset-btn py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 font-black text-sm text-emerald-300 transition cursor-pointer">10 د.ل</button>
+                        <button type="button" data-preset="20" onclick="setPresetAmount(20)" class="preset-btn py-2.5 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 font-black text-sm text-white transition cursor-pointer">20 د.ل</button>
+                        <button type="button" data-preset="50" onclick="setPresetAmount(50)" class="preset-btn py-2.5 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 font-black text-sm text-white transition cursor-pointer">50 د.ل</button>
+                    </div>
+                    <input id="input-amount" type="number" min="3" max="50" step="1" value="10" oninput="syncPresetHighlights()" placeholder="أدخل المبلغ بالدينار الليبي" class="w-full mt-2 px-4 py-3 rounded-2xl bg-slate-950/80 border border-white/15 focus:border-emerald-400 focus:outline-none text-white font-bold">
+                </div>
 
-    copyBtn.addEventListener("click", async () => {
-      const code = buildUssdCode();
-      try {
-        await navigator.clipboard.writeText(code);
-        statusMsg.textContent = "تم نسخ رمز التحويل إلى الحافظة.";
-      } catch {
-        statusMsg.textContent = "تعذر النسخ تلقائياً، يمكنك نسخ الرمز يدوياً.";
-      }
-    });
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label for="input-donor-name" class="block text-sm font-bold text-slate-200">3. اسمك على البث <span class="text-rose-400">*</span></label>
+                        <input id="input-donor-name" type="text" maxlength="40" required placeholder="اكتب اسمك هنا (إجباري)..." class="w-full px-4 py-3 rounded-2xl bg-slate-950/80 border border-white/15 focus:border-emerald-400 focus:outline-none text-white text-sm font-semibold">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label for="input-donor-message" class="block text-sm font-bold text-slate-200">4. رسالتك للستريمر</label>
+                        <input id="input-donor-message" type="text" maxlength="100" placeholder="اكتب رسالتك للبث..." class="w-full px-4 py-3 rounded-2xl bg-slate-950/80 border border-white/15 focus:border-emerald-400 focus:outline-none text-white text-sm font-semibold">
+                    </div>
+                </div>
 
-    supportForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const donorName = document.getElementById("donorName").value.trim() || "داعم مجهول";
-      const amt = Number(amountInput.value) || 0;
-      const msg = document.getElementById("message").value.trim();
-      const code = buildUssdCode();
+                <div class="space-y-2">
+                    <button id="btn-show-transfer" type="button" onclick="openTransferModal()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-black text-base shadow-xl shadow-emerald-500/20 transition cursor-pointer">
+                        ⚡ إظهار كود التحويل السريع
+                    </button>
+                    <p id="transfer-cooldown-hint" class="hidden text-center text-xs font-bold text-amber-300"></p>
+                </div>
+            </section>
 
-      statusMsg.textContent = `تم تجهيز طلب الدعم بقيمة ${amt} د.ل من (${donorName}). الرمز: ${code}`;
-      if (msg) {
-        console.log("Donation note:", { donorName, amt, msg, code });
-      }
-    });
+            <aside class="lg:col-span-5 space-y-6">
+                <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-3">
+                    <h4 class="text-sm font-black text-emerald-300">كيف يعمل النظام؟</h4>
+                    <ul class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed">
+                        <li>• حدود الدعم: <strong>ليبيانا</strong> من 3 إلى 50 د.ل، و<strong>المدار</strong> من 3 إلى 20 د.ل.</li>
+                        <li>• أدخل اسمك واختر الشبكة والمبلغ ثم اضغط على زر إظهار كود التحويل.</li>
+                        <li>• انسخ الكود وانتظر 20 ثانية وأدخل <strong>آخر 4 أرقام</strong> كمرجع للمراجعة اليدوية فقط.</li>
+                        <li>• يُسجَّل طلبك في قاعدة D1 ولا يظهر الفيديو إلا في <strong>رابط البث المباشر (?widget=true)</strong> بعد قبوله من لوحة الستريمر.</li>
+                    </ul>
+                </div>
+            </aside>
+        </main>
+    </div>
 
-    refreshCode();
-  </script>
+    <div id="transfer-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md rounded-3xl p-6 space-y-4 border border-emerald-400/30 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xl font-black text-white">إتمام تحويل الرصيد</h3>
+                <button type="button" onclick="closeTransferModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/90 border border-white/10 space-y-2 text-center">
+                <div class="text-xs text-slate-400">كود التحويل الفوري (USSD)</div>
+                <div id="ussd-code-display" dir="ltr" class="text-xl font-black text-emerald-400 select-all">*122*0944630534*10000#</div>
+                <div id="tracking-code-display" class="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 font-black text-xs">
+                    رمز التتبع: LBY-0000
+                </div>
+                <div id="transfer-summary" class="text-xs text-slate-300 pt-1"></div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-950/75 border border-white/10 space-y-1.5">
+                <label for="input-sender-last-digits" class="block text-xs font-extrabold text-white">
+                    آخر 4 أرقام من الرقم المحوّل منه <span class="text-rose-400">* (مرجع للمراجعة اليدوية)</span>
+                </label>
+                <input id="input-sender-last-digits" type="text" inputmode="numeric" maxlength="4" required oninput="handleSenderDigitsInput()" placeholder="مثال: 0534" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 focus:border-emerald-400 focus:outline-none text-white text-sm font-black tracking-[0.25em] text-center">
+                <div id="sender-digits-hint" class="text-[11px] font-bold text-amber-300 text-center">
+                    أدخل 4 أرقام كمرجع للمراجعة اليدوية (0/4).
+                </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-400/25 text-amber-200 text-xs font-bold leading-relaxed text-center">
+                ⚠️ تنبيه: الظهور على رابط البث مشروط بقبول الطلب من خانة D1 داخل لوحة الستريمر.
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button id="btn-copy-ussd" type="button" onclick="copyUssdCode()" class="py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm transition cursor-pointer">
+                    📋 نسخ الكود
+                </button>
+                <a id="ussd-call-link" href="tel:*122*0944630534*10000%23" class="py-3 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-bold text-sm text-center transition">
+                    📞 اتصال مباشر
+                </a>
+            </div>
+
+            <p id="transfer-copy-requirement" class="text-center text-xs font-bold text-amber-300">
+                اضغط على "نسخ الكود" وانتظر 20 ثانية وأدخل آخر 4 أرقام من رقمك لتفعيل زر "تم التحويل".
+            </p>
+
+            <button id="btn-confirm-transfer" type="button" disabled onclick="confirmAndDispatchSupport()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-black text-base shadow-xl transition opacity-50 cursor-not-allowed">
+                ✅ تم التحويل (إرسال للمراجعة)
+            </button>
+        </div>
+    </div>
+
+    <div id="login-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-sm rounded-3xl p-6 space-y-4 border border-white/15 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-white">دخول لوحة الستريمر</h3>
+                <button type="button" onclick="closeLoginModal()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label for="login-username" class="block text-xs font-bold text-slate-300 mb-1">اسم المستخدم</label>
+                    <input id="login-username" type="text" autocomplete="username" oninput="clearLoginError()" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-white text-sm">
+                </div>
+                <div>
+                    <label for="login-password" class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور</label>
+                    <input id="login-password" type="password" autocomplete="current-password" oninput="clearLoginError()" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-white text-sm">
+                </div>
+                <div id="login-error-msg" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-bold leading-relaxed" role="alert"></div>
+            </div>
+
+            <button type="button" onclick="submitStreamerLogin()" class="w-full py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-sm transition cursor-pointer">
+                تسجيل الدخول
+            </button>
+        </div>
+    </div>
+
+    <div id="streamer-panel-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-card w-full max-w-2xl rounded-3xl p-6 space-y-5 border border-amber-400/30 shadow-2xl my-auto">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <div>
+                    <h3 class="text-xl font-black text-white">لوحة تحكم الستريمر (@cgt_evil)</h3>
+                    <p class="text-xs text-slate-400">مراجعة الطلبات الواردة من خانة D1 واستعراض الداعمين المقبولين</p>
+                </div>
+                <button type="button" onclick="toggleStreamerPanel(false)" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div id="streamer-phone-alert-box" class="hidden p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 flex flex-wrap items-center justify-between gap-2">
+                <div class="space-y-0.5">
+                    <div class="text-xs font-black text-emerald-300">تنبيه الهاتف الفوري عند وصول دعم (صوت + اهتزاز + إشعار)</div>
+                    <div class="text-[11px] text-slate-300">ينبّهك فوراً عند وصول أي طلب جديد لتقبله من خانة D1 أو ترفضه.</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="playStreamerNotificationChime(true)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs cursor-pointer">
+                        🔊 تجربة التنبيه
+                    </button>
+                    <button id="btn-panel-toggle-sound" type="button" onclick="toggleStreamerSoundAlert()" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer">
+                        تفعيل التنبيه
+                    </button>
+                </div>
+            </div>
+
+            <div id="d1-approval-section" class="space-y-2.5 p-4 rounded-2xl bg-slate-950/75 border border-emerald-400/30">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="donations-panel-title" class="text-xs font-black text-emerald-300">طلبات الدعم الواردة (D1)</span>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-clear-old-donors" type="button" onclick="clearOldSupporters()" class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-bold cursor-pointer transition">
+                            🧹 مسح الداعمين القدامى
+                        </button>
+                        <button type="button" onclick="refreshAndPurgeOldDonations()" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-bold cursor-pointer transition">
+                            🔄 تحديث
+                        </button>
+                    </div>
+                </div>
+                <p class="text-[11px] text-amber-200/90 font-semibold">
+                    تعرض هذه الخانة الطلبات الواردة بانتظار المراجعة فقط؛ عند القبول ينتقل الداعم إلى خانة «الداعمين المقبولين».
+                </p>
+                <div id="recent-donations-list" class="space-y-2 max-h-60 overflow-y-auto">
+                    <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-center text-xs text-slate-400">
+                        جاري تحميل الطلبات الواردة من قاعدة البيانات...
+                    </div>
+                </div>
+            </div>
+
+            <div id="approved-supporters-section" class="space-y-2.5 p-4 rounded-2xl bg-slate-950/70 border border-emerald-400/25">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span id="approved-supporters-title" class="text-xs font-black text-emerald-300">✅ الداعمون المقبولون</span>
+                        <span id="approved-supporters-count" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 font-black">0</span>
+                    </div>
+                    <button id="btn-clear-all-approved" type="button" onclick="clearAllApprovedSupporters()" class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/40 text-rose-200 font-bold cursor-pointer transition">
+                        🗑️ مسح الكل
+                    </button>
+                </div>
+                <div id="approved-supporters-list" class="space-y-2 max-h-52 overflow-y-auto">
+                    <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-center text-xs text-slate-400">
+                        لا يوجد داعم مقبول حالياً.
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-2.5 p-4 rounded-2xl bg-slate-950/70 border border-rose-500/30">
+                <label for="setting-youtube-video-url" class="block text-xs font-black text-rose-300">
+                    ▶️ استجلاب فيديو من يوتيوب للتنبيهات (اختياري - البديل هو فيديو GitHub المباشر)
+                </label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="setting-youtube-video-url" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-xs text-white">
+                    <button type="button" onclick="applyYoutubeAlertVideo()" class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs transition cursor-pointer">
+                        استجلاب
+                    </button>
+                    <button type="button" onclick="clearYoutubeAlertVideo()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs transition cursor-pointer">
+                        إزالة
+                    </button>
+                </div>
+                <div id="youtube-video-status" class="text-xs text-slate-300"></div>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block text-xs font-bold text-amber-300">رابط البث المباشر المخصص (TikTok Live Studio) — يعرض الفيديو هنا فقط بعد القبول من D1</label>
+                <div class="flex flex-wrap gap-2">
+                    <input id="widget-url-input" type="text" readonly class="flex-1 min-w-[210px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-xs text-slate-200">
+                    <button type="button" onclick="copyWidgetUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer">
+                        نسخ الرابط
+                    </button>
+                    <a id="open-widget-link-btn" href="https://cgtevil.github.io/-/?widget=true#/d/cgtevil" target="_blank" rel="noopener" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 font-bold text-xs flex items-center">
+                        فتح رابط البث
+                    </a>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block text-xs font-bold text-cyan-300">رابط قائمة أبرز 3 داعمين (TikTok Live Studio)</label>
+                <div class="flex gap-2">
+                    <input id="top-supporters-widget-url-input" type="text" readonly class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-cyan-400/30 text-xs text-slate-200">
+                    <button type="button" onclick="copyRoleLink('top-supporters-widget-url-input', 'تم نسخ رابط أبرز 3 داعمين للبث المباشر')" class="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs cursor-pointer">
+                        نسخ الرابط
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-3 p-4 rounded-2xl bg-slate-950/70 border border-white/10">
+                <div class="text-xs font-black text-emerald-300">روابط الوصول المنفصلة</div>
+                <div class="space-y-1">
+                    <label for="donor-link-input" class="block text-[11px] font-bold text-slate-300">رابط الداعم فقط</label>
+                    <div class="flex gap-2">
+                        <input id="donor-link-input" type="text" readonly class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs text-slate-200">
+                        <button type="button" onclick="copyRoleLink('donor-link-input', 'تم نسخ رابط الداعم المنفصل')" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-xs cursor-pointer">
+                            نسخ
+                        </button>
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label for="streamer-link-input" class="block text-[11px] font-bold text-amber-300">رابط الستريمر الكامل (افتحه على هاتفك)</label>
+                    <div class="flex flex-wrap gap-2">
+                        <input id="streamer-link-input" type="text" readonly class="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs text-slate-200">
+                        <button type="button" onclick="copyRoleLink('streamer-link-input', 'تم نسخ رابط الستريمر الكامل')" class="px-3.5 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 font-bold text-xs cursor-pointer">
+                            نسخ
+                        </button>
+                        <button id="btn-renew-top-supporters" type="button" onclick="renewTopSupportersInSupportPage()" class="px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer transition">
+                            🔄 تجديد قائمة أبرز 3 داعمين
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-2">
+                <button type="button" onclick="logoutStreamer()" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-200 text-xs font-bold cursor-pointer">
+                    تسجيل الخروج
+                </button>
+                <button type="button" onclick="toggleStreamerPanel(false)" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold cursor-pointer">
+                    إغلاق
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = "https://cgtevil-donations-api.dis517226.workers.dev";
+
+        const CORRECT_STREAMER_USER = "cgt_evil";
+        const AUTH_STORAGE_KEY = "cgtevil_streamer_auth_session";
+        const STREAMER_TOKEN_STORAGE_KEY = "cgtevil_streamer_token";
+        const SOUND_ENABLED_STORAGE_KEY = "cgtevil_streamer_sound_enabled";
+        const KNOWN_PENDING_IDS_KEY = "cgtevil_known_pending_uids";
+        const DELETED_UIDS_KEY = "cgtevil_permanently_deleted_uids";
+        const MANUALLY_APPROVED_UIDS_KEY = "cgtevil_manually_approved_uids";
+        const MANUALLY_REJECTED_UIDS_KEY = "cgtevil_manually_rejected_uids";
+        const DEFAULT_LIBYANA_PHONE = "0944630534";
+        const DEFAULT_ALMADAR_PHONE = "0917043842";
+        const TARGET_WIDGET_URL = "https://cgtevil.github.io/-/?widget=true#/d/cgtevil";
+        const DEFAULT_LOCAL_VIDEO_URL = "https://raw.githubusercontent.com/cgtevil/-/main/video.mp4";
+        const DEFAULT_YOUTUBE_VIDEO_ID = "";
+        const YOUTUBE_VIDEO_STORAGE_KEY = "cgtevil_alert_youtube_video_id";
+        const LATEST_DISPATCH_KEY = "cgtevil_latest_donation_alert";
+        const WIDGET_CURSOR_STORAGE_KEY = "cgtevil_widget_last_seen_id";
+        const WIDGET_SEEN_ALERTS_SESSION_KEY = "cgtevil_widget_seen_alert_ids";
+        const WIDGET_SEEN_ALERTS_LOCAL_KEY = "cgtevil_widget_seen_alert_ids_v2";
+        const DONATIONS_STORAGE_KEY = "cgtevil_donations_history";
+        const DEVICE_ID_STORAGE_KEY = "cgtevil_donor_device_id";
+        const TRANSFER_COOLDOWN_KEY = "cgtevil_last_transfer_timestamp";
+        const TRANSFER_COOLDOWN_MS = 1 * 60 * 1000;
+        const COPY_UNLOCK_DELAY_MS = 20 * 1000;
+        const ALERT_MAX_DURATION_MS = 120000;
+        const WINDOW_NAME_PREFIX = "CGTEVIL_LIVE_ALERT::";
+
+        const NETWORK_SUPPORT_LIMITS = {
+            libyana: { min: 3, max: 50, label: "ليبيانا", prefix: "LBY", presets: [3, 10, 20, 50] },
+            almadar: { min: 3, max: 20, label: "المدار", prefix: "MDR", presets: [3, 5, 10, 20] }
+        };
+
+        let activeLocalVideoUrl = DEFAULT_LOCAL_VIDEO_URL;
+        let activeYoutubeVideoId = DEFAULT_YOUTUBE_VIDEO_ID;
+        let wasCooldownActive = false;
+        let selectedNetwork = "libyana";
+        let pendingTrackingCode = "";
+        let transferModalOpenedAtMs = 0;
+        let hasCopiedUssdCode = false;
+        let copyUnlockDeadlineMs = 0;
+        let wasCopyDelayRunning = false;
+        let cachedDonations = [];
+        let isReviewActionInProgress = false;
+        let isFetchingDonations = false;
+        let activeReviewUidSet = new Set();
+        let streamerAudioCtx = null;
+        let hasInitializedPendingTracker = false;
+        let knownPendingUidSet = new Set();
+        let permanentlyDeletedUidSet = new Set();
+        let lastRenderedTopSignature = "";
+        const alertQueue = [];
+        const seenWidgetAlertIds = new Set();
+        const pendingAlertAckIds = new Set();
+        let activeAlertDbId = 0;
+        let activeAlertStableId = "";
+        let isAlertAckInProgress = false;
+        let isShowingAlert = false;
+        let lastSeenAlertId = "";
+        let broadcastChannel = null;
+
+        function loadSeenWidgetAlerts() {
+            try {
+                const rawSession = sessionStorage.getItem(WIDGET_SEEN_ALERTS_SESSION_KEY);
+                const sessionArr = rawSession ? JSON.parse(rawSession) : [];
+                (Array.isArray(sessionArr) ? sessionArr : []).forEach((id) => {
+                    const clean = String(id || "").trim();
+                    if (clean) seenWidgetAlertIds.add(clean);
+                });
+                persistSeenWidgetAlerts();
+            } catch (e) {}
+        }
+
+        function persistSeenWidgetAlerts() {
+            try {
+                const list = Array.from(seenWidgetAlertIds).slice(-300);
+                sessionStorage.setItem(WIDGET_SEEN_ALERTS_SESSION_KEY, JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        function markWidgetAlertAsSeen(stableId) {
+            const clean = String(stableId || "").trim();
+            if (!clean) return;
+            seenWidgetAlertIds.add(clean);
+            lastSeenAlertId = clean;
+            persistSeenWidgetAlerts();
+        }
+
+        function clearSeenWidgetAlertsSession() {
+            seenWidgetAlertIds.clear();
+            try { sessionStorage.removeItem(WIDGET_SEEN_ALERTS_SESSION_KEY); } catch (e) {}
+            try { localStorage.removeItem(WIDGET_SEEN_ALERTS_LOCAL_KEY); } catch (e) {}
+        }
+
+        function sanitizeAlertMessageForBroadcast(rawMsg) {
+            const text = String(rawMsg || "").trim();
+            if (!text) return "شكراً لدعمك!";
+            const cleaned = text
+                .replace(/\s*\[(?:LBY|MDR)-\d{4}\]/gi, "")
+                .replace(/\s*\[رقم:[^\]]*\]/gi, "")
+                .replace(/\s*\([^)]*(?:رقم|أرقام|تحويل|هاتف|09\d{7,}|[0-9]{4,})[^)]*\)/gi, "")
+                .replace(/\s*(?:آخر\s*4\s*أرقام|اخر\s*4\s*ارقام|رقم\s*(?:الداعم|الهاتف|المحوّل|المحول)?)\s*:?\s*[0-9٠-٩]{1,12}/gi, "")
+                .replace(/\s*رقم\s*:\s*[0-9٠-٩]{1,12}/gi, "")
+                .replace(/\s{2,}/g, " ")
+                .trim();
+            return cleaned || "شكراً لدعمك!";
+        }
+
+        function stripDonorPhoneArtifacts(payload) {
+            const copy = Object.assign({}, payload);
+            delete copy.sender_last_digits;
+            delete copy.donor_phone;
+            delete copy.phone;
+            delete copy.sender_phone;
+            if (typeof copy.message === "string") {
+                copy.message = sanitizeAlertMessageForBroadcast(copy.message);
+            }
+            return copy;
+        }
+
+        function isExplicitlyApprovedForLiveStream(item) {
+            if (!item || typeof item !== "object") return false;
+            if (item.is_manual_test === true) return true;
+            if (item.review_status === "rejected") return false;
+            return true;
+        }
+
+        function purgeAllStoredWidgetAlerts() {
+            try { localStorage.removeItem(LATEST_DISPATCH_KEY); } catch (e) {}
+            try {
+                if (typeof window.name === "string" && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+                    window.name = "";
+                }
+            } catch (e) {}
+        }
+
+        function isStreamerSoundEnabled() {
+            return safeStorageGet(SOUND_ENABLED_STORAGE_KEY) === "1";
+        }
+
+        function ensureStreamerAudioContext() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                if (!streamerAudioCtx) streamerAudioCtx = new AudioCtx();
+                if (streamerAudioCtx.state === "suspended") streamerAudioCtx.resume().catch(() => {});
+                return streamerAudioCtx;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function requestPhoneNotificationPermission() {
+            try {
+                if ("Notification" in window && Notification.permission === "default") {
+                    Notification.requestPermission().catch(() => {});
+                }
+            } catch (e) {}
+        }
+
+        function triggerPhoneSystemNotification(item) {
+            try {
+                if (!("Notification" in window) || Notification.permission !== "granted") return;
+                const donor = item?.donor_name || "داعم";
+                const amt = Number(item?.amount) || 0;
+                const netLabel = getNetworkLabel(item?.network);
+                const digits = item?.sender_last_digits || (item?.message && (item.message.match(/رقم:([0-9]{4})/) || [])[1]) || "";
+                const bodyText = `${amt} د.ل (${netLabel})${digits ? ` • آخر 4 أرقام: ${digits}` : ""} — اقبل من خانة D1 في لوحة الستريمر`;
+
+                const notif = new Notification(`🔔 طلب دعم جديد من ${donor}`, {
+                    body: bodyText,
+                    tag: "cgtevil-new-donation",
+                    renotify: true
+                });
+                notif.onclick = () => {
+                    try { window.focus(); } catch (e) {}
+                    if (isStreamerAuthenticated()) toggleStreamerPanel(true);
+                    notif.close();
+                };
+            } catch (e) {}
+        }
+
+        function playStreamerNotificationChime(forcePlay = false) {
+            if (!forcePlay && !isStreamerSoundEnabled()) return;
+            try {
+                if (navigator.vibrate) navigator.vibrate([240, 110, 280, 110, 240]);
+            } catch (e) {}
+
+            const ctx = ensureStreamerAudioContext();
+            if (!ctx) return;
+
+            try {
+                const now = ctx.currentTime;
+                const notes = [880, 1174.66, 1318.51, 1567.98];
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+                    gain.gain.setValueAtTime(0.0001, now + idx * 0.13);
+                    gain.gain.exponentialRampToValueAtTime(0.3, now + idx * 0.13 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.13 + 0.24);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.13);
+                    osc.stop(now + idx * 0.13 + 0.26);
+                });
+            } catch (e) {}
+        }
+
+        function isStreamerLinkRole() {
+            return getAccessRole() === "streamer";
+        }
+
+        function updateStreamerSoundUI() {
+            const canShowPhoneAlert = isStreamerLinkRole() && isStreamerAuthenticated();
+            const enabled = isStreamerSoundEnabled();
+            const headerBtn = document.getElementById("btn-toggle-sound");
+            const panelBox = document.getElementById("streamer-phone-alert-box");
+            const panelBtn = document.getElementById("btn-panel-toggle-sound");
+
+            if (headerBtn) {
+                headerBtn.classList.toggle("hidden", !canShowPhoneAlert);
+                headerBtn.textContent = enabled ? "🔊 تنبيه الهاتف: مفعّل" : "🔔 تفعيل تنبيه الهاتف";
+                headerBtn.className = enabled
+                    ? `${canShowPhoneAlert ? "" : "hidden "}px-3.5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs sm:text-sm font-black transition cursor-pointer`
+                    : `${canShowPhoneAlert ? "" : "hidden "}px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs sm:text-sm font-black text-emerald-200 transition cursor-pointer`;
+            }
+            if (panelBox) panelBox.classList.toggle("hidden", !canShowPhoneAlert);
+            if (panelBtn) {
+                panelBtn.textContent = enabled ? "🔊 مفعّل (إيقاف)" : "🔔 تفعيل التنبيه";
+                panelBtn.className = enabled
+                    ? "px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer"
+                    : "px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer";
+            }
+        }
+
+        function toggleStreamerSoundAlert() {
+            if (!isStreamerLinkRole()) return;
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            const nextState = !isStreamerSoundEnabled();
+            safeStorageSet(SOUND_ENABLED_STORAGE_KEY, nextState ? "1" : "0");
+            if (nextState) {
+                requestPhoneNotificationPermission();
+                ensureStreamerAudioContext();
+                playStreamerNotificationChime(true);
+                showToast("🔊 تم تفعيل تنبيه الهاتف للطلبات الجديدة");
+            } else {
+                showToast("🔕 تم إيقاف تنبيه الهاتف الصوتي");
+            }
+            updateStreamerSoundUI();
+        }
+
+        function loadKnownPendingSet() {
+            try {
+                const raw = safeStorageGet(KNOWN_PENDING_IDS_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                if (Array.isArray(arr)) knownPendingUidSet = new Set(arr);
+            } catch (e) {}
+            loadDeletedUidSet();
+        }
+
+        function persistKnownPendingSet() {
+            try {
+                safeStorageSet(KNOWN_PENDING_IDS_KEY, JSON.stringify(Array.from(knownPendingUidSet).slice(-100)));
+            } catch (e) {}
+        }
+
+        function loadDeletedUidSet() {
+            try {
+                const raw = safeStorageGet(DELETED_UIDS_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                if (Array.isArray(arr)) permanentlyDeletedUidSet = new Set(arr.map((x) => String(x || "").trim()).filter(Boolean));
+            } catch (e) {}
+        }
+
+        function persistDeletedUidSet() {
+            try {
+                safeStorageSet(DELETED_UIDS_KEY, JSON.stringify(Array.from(permanentlyDeletedUidSet).slice(-500)));
+            } catch (e) {}
+        }
+
+        function markUidsAsPermanentlyDeleted(uids) {
+            loadDeletedUidSet();
+            const list = Array.isArray(uids) ? uids : [uids];
+            list.forEach((u) => {
+                const clean = String(u || "").trim();
+                if (clean) {
+                    permanentlyDeletedUidSet.add(clean);
+                    knownPendingUidSet.delete(clean);
+                }
+            });
+            removeFromStoredIdSet(MANUALLY_APPROVED_UIDS_KEY, list);
+            removeFromStoredIdSet(MANUALLY_REJECTED_UIDS_KEY, list);
+            persistDeletedUidSet();
+            persistKnownPendingSet();
+        }
+
+        function filterOutDeletedItems(items) {
+            loadDeletedUidSet();
+            return (Array.isArray(items) ? items : []).filter((item) => {
+                if (!item) return false;
+                const uid = String(item.alert_uid || "").trim();
+                const id = String(item.id || "").trim();
+                if (uid && permanentlyDeletedUidSet.has(uid)) return false;
+                if (id && permanentlyDeletedUidSet.has(id)) return false;
+                return true;
+            });
+        }
+
+        function getStoredIdSet(storageKey) {
+            try {
+                const raw = safeStorageGet(storageKey);
+                const arr = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(arr) ? arr.map((x) => String(x || "").trim()).filter(Boolean) : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function addToStoredIdSet(storageKey, ids) {
+            const set = getStoredIdSet(storageKey);
+            (Array.isArray(ids) ? ids : [ids]).forEach((val) => {
+                const clean = String(val || "").trim();
+                if (clean) set.add(clean);
+            });
+            safeStorageSet(storageKey, JSON.stringify(Array.from(set).slice(-500)));
+        }
+
+        function removeFromStoredIdSet(storageKey, ids) {
+            const set = getStoredIdSet(storageKey);
+            (Array.isArray(ids) ? ids : [ids]).forEach((val) => {
+                const clean = String(val || "").trim();
+                if (clean) set.delete(clean);
+            });
+            safeStorageSet(storageKey, JSON.stringify(Array.from(set).slice(-500)));
+        }
+
+        function normalizeIncomingDonationItems(items) {
+            const approvedSet = getStoredIdSet(MANUALLY_APPROVED_UIDS_KEY);
+            const rejectedSet = getStoredIdSet(MANUALLY_REJECTED_UIDS_KEY);
+
+            return (Array.isArray(items) ? items : []).map((rawItem) => {
+                if (!rawItem || typeof rawItem !== "object") return rawItem;
+                const item = Object.assign({}, rawItem);
+                const u = String(item.alert_uid || "").trim();
+                const i = String(item.id || "").trim();
+
+                const isManuallyApproved = (u && approvedSet.has(u)) || (i && approvedSet.has(i)) || Boolean(item.manual_approval_token);
+                const isManuallyRejected = (u && rejectedSet.has(u)) || (i && rejectedSet.has(i));
+
+                if (isManuallyRejected) {
+                    item.review_status = "rejected";
+                    return item;
+                }
+
+                if (isManuallyApproved) {
+                    item.review_status = "approved";
+                    return item;
+                }
+
+                if (!item.review_status) item.review_status = "pending";
+
+                return item;
+            });
+        }
+
+        function getIncomingPendingDonations(items) {
+            return sortDonationsPendingFirst(normalizeIncomingDonationItems(items))
+                .filter((x) => {
+                    if (!x) return false;
+                    const status = String(x.review_status || "pending").toLowerCase().trim();
+                    return status === "pending" || status === "";
+                });
+        }
+
+        function getApprovedSupporters(items) {
+            return normalizeIncomingDonationItems(items)
+                .filter((x) => x && String(x.review_status || "").toLowerCase().trim() === "approved")
+                .slice()
+                .sort((a, b) => (new Date(b.created_at || 0).getTime() || 0) - (new Date(a.created_at || 0).getTime() || 0));
+        }
+
+        function handleStreamerPendingAlerts(items) {
+            const authed = isStreamerAuthenticated();
+            const pendingList = getIncomingPendingDonations(items);
+
+            if (!authed) return;
+
+            if (!hasInitializedPendingTracker) {
+                loadKnownPendingSet();
+                pendingList.forEach((p) => {
+                    const uid = p.alert_uid || String(p.id || "");
+                    if (uid) knownPendingUidSet.add(uid);
+                });
+                persistKnownPendingSet();
+                hasInitializedPendingTracker = true;
+            } else {
+                let hasBrandNewPending = false;
+                let newestItem = null;
+                pendingList.forEach((p) => {
+                    const uid = p.alert_uid || String(p.id || "");
+                    if (uid && !knownPendingUidSet.has(uid)) {
+                        knownPendingUidSet.add(uid);
+                        hasBrandNewPending = true;
+                        newestItem = p;
+                    }
+                });
+                if (hasBrandNewPending) {
+                    persistKnownPendingSet();
+                    if (isStreamerLinkRole()) {
+                        playStreamerNotificationChime(false);
+                        if (newestItem) triggerPhoneSystemNotification(newestItem);
+                    }
+                    if (newestItem) {
+                        showToast(`🔔 دعم جديد في لوحة الستريمر: ${newestItem.donor_name || "داعم"} (${Number(newestItem.amount) || 0} د.ل)`);
+                    }
+                }
+            }
+        }
+
+        function getOrCreateDeviceId() {
+            const existing = safeStorageGet(DEVICE_ID_STORAGE_KEY);
+            if (existing && existing.trim()) return existing.trim();
+            const generated = "dev_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 10);
+            safeStorageSet(DEVICE_ID_STORAGE_KEY, generated);
+            return generated;
+        }
+
+        function getDeviceCooldownKey() {
+            return `${TRANSFER_COOLDOWN_KEY}__${getOrCreateDeviceId()}`;
+        }
+
+        function getNetworkLimits(net = selectedNetwork) {
+            return NETWORK_SUPPORT_LIMITS[net] || NETWORK_SUPPORT_LIMITS.libyana;
+        }
+
+        function generateTrackingCode(net = selectedNetwork) {
+            const limits = getNetworkLimits(net);
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            return `${limits.prefix}-${randomNum}`;
+        }
+
+        function getDonorNameInput() {
+            return (document.getElementById("input-donor-name")?.value || "").trim();
+        }
+
+        function getSenderLastDigitsInput() {
+            return (document.getElementById("input-sender-last-digits")?.value || "").replace(/[^0-9]/g, "").slice(0, 4);
+        }
+
+        function handleSenderDigitsInput() {
+            const input = document.getElementById("input-sender-last-digits");
+            if (!input) return;
+            const cleaned = input.value.replace(/[^0-9]/g, "").slice(0, 4);
+            if (input.value !== cleaned) input.value = cleaned;
+            updateTransferCooldownUI();
+        }
+
+        function validateDonorName() {
+            const name = getDonorNameInput();
+            if (!name) {
+                const nameInput = document.getElementById("input-donor-name");
+                if (nameInput) {
+                    nameInput.focus();
+                    nameInput.classList.add("border-rose-500");
+                    setTimeout(() => nameInput.classList.remove("border-rose-500"), 1800);
+                }
+                return { valid: false, name: "", message: "⚠️ يرجى إدخال اسمك على البث أولاً قبل المتابعة" };
+            }
+            return { valid: true, name, message: "" };
+        }
+
+        function validateSupportAmount(rawAmount, net = selectedNetwork) {
+            const limits = getNetworkLimits(net);
+            const amount = Number(rawAmount);
+            if (!Number.isInteger(amount) || amount <= 0 || amount < limits.min || amount > limits.max) {
+                return {
+                    valid: false,
+                    amount: 0,
+                    message: `⚠️ المبلغ يجب أن يكون بين ${limits.min} و ${limits.max} د.ل لشبكة ${limits.label}`
+                };
+            }
+            return { valid: true, amount, message: "" };
+        }
+
+        function renderPresetButtons() {
+            const grid = document.getElementById("preset-amounts-grid");
+            const limits = getNetworkLimits(selectedNetwork);
+            if (!grid) return;
+            grid.innerHTML = limits.presets.map((val) => `
+                <button type="button" data-preset="${val}" onclick="setPresetAmount(${val})" class="preset-btn py-2.5 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 font-black text-sm text-white transition cursor-pointer">${val} د.ل</button>
+            `).join("");
+            syncPresetHighlights();
+        }
+
+        function syncPresetHighlights() {
+            const currentVal = Number(document.getElementById("input-amount")?.value);
+            const isAlmadar = selectedNetwork === "almadar";
+            document.querySelectorAll(".preset-btn").forEach((btn) => {
+                const presetVal = Number(btn.getAttribute("data-preset"));
+                const isActive = presetVal === currentVal;
+                if (isActive) {
+                    btn.className = isAlmadar
+                        ? "preset-btn py-2.5 rounded-xl bg-sky-500/20 border border-sky-400 font-black text-sm text-sky-300 transition cursor-pointer"
+                        : "preset-btn py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 font-black text-sm text-emerald-300 transition cursor-pointer";
+                } else {
+                    btn.className = "preset-btn py-2.5 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 font-black text-sm text-white transition cursor-pointer";
+                }
+            });
+        }
+
+        function updateNetworkAmountUI() {
+            const limits = getNetworkLimits(selectedNetwork);
+            const amountInput = document.getElementById("input-amount");
+            const badgeEl = document.getElementById("amount-limits-badge");
+            if (amountInput) {
+                amountInput.min = String(limits.min);
+                amountInput.max = String(limits.max);
+                const currentNum = Number(amountInput.value);
+                if (!Number.isFinite(currentNum) || currentNum < limits.min) amountInput.value = String(limits.min);
+                else if (currentNum > limits.max) amountInput.value = String(limits.max);
+            }
+            if (badgeEl) {
+                badgeEl.textContent = `${limits.label}: الحد الأدنى 3 د.ل • الحد الأقصى ${limits.max} د.ل`;
+                badgeEl.className = selectedNetwork === "almadar"
+                    ? "text-xs font-extrabold text-sky-300 bg-sky-500/10 border border-sky-500/25 px-2.5 py-0.5 rounded-full"
+                    : "text-xs font-extrabold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full";
+            }
+            renderPresetButtons();
+        }
+
+        function extractYoutubeVideoId(rawInput) {
+            if (!rawInput || typeof rawInput !== "string") return "";
+            const trimmed = rawInput.trim();
+            if (!trimmed) return "";
+            if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+            try {
+                const parsed = new URL(trimmed);
+                const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+                if (host === "youtu.be") {
+                    const id = parsed.pathname.split("/").filter(Boolean)[0] || "";
+                    return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : "";
+                }
+                if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+                    const vParam = parsed.searchParams.get("v") || "";
+                    if (/^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam;
+                    const parts = parsed.pathname.split("/").filter(Boolean);
+                    const embedIdx = parts.findIndex((p) => p === "embed" || p === "shorts" || p === "live" || p === "v");
+                    if (embedIdx !== -1 && parts[embedIdx + 1] && /^[a-zA-Z0-9_-]{11}$/.test(parts[embedIdx + 1])) {
+                        return parts[embedIdx + 1];
+                    }
+                }
+            } catch (e) {}
+            return "";
+        }
+
+        function buildYoutubeWatchUrl(videoId) {
+            return videoId ? `https://www.youtube.com/watch?v=${videoId}` : "";
+        }
+
+        function buildYoutubeEmbedUrl(videoId) {
+            if (!videoId) return "";
+            const params = new URLSearchParams({ autoplay: "1", rel: "0", modestbranding: "1", playsinline: "1" });
+            return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
+        }
+
+        function preloadLocalVideo(url) {
+            if (!isWidgetMode()) return;
+            const videoEl = document.getElementById("alert-local-video");
+            if (!videoEl || !url) return;
+            if (videoEl.getAttribute("data-src") !== url) {
+                videoEl.setAttribute("data-src", url);
+                videoEl.src = url;
+                videoEl.load();
+            } else if (videoEl.readyState === 0) {
+                videoEl.load();
+            }
+        }
+
+        function loadSavedYoutubeSettings() {
+            const rawSaved = safeStorageGet(YOUTUBE_VIDEO_STORAGE_KEY);
+            activeYoutubeVideoId = rawSaved !== null ? extractYoutubeVideoId(rawSaved) : DEFAULT_YOUTUBE_VIDEO_ID;
+        }
+
+        function updateYoutubeVideoStatusUI() {
+            const ytInput = document.getElementById("setting-youtube-video-url");
+            const statusEl = document.getElementById("youtube-video-status");
+            if (ytInput && !ytInput.value && activeYoutubeVideoId) ytInput.value = buildYoutubeWatchUrl(activeYoutubeVideoId);
+            if (!statusEl) return;
+            if (activeYoutubeVideoId) {
+                statusEl.textContent = `✅ فيديو يوتيوب (${activeYoutubeVideoId}) مفعّل وسيُعرض فقط في رابط البث (?widget=true) بعد القبول من D1.`;
+                statusEl.className = "text-xs text-rose-300 font-bold";
+            } else {
+                statusEl.textContent = `يتم عرض الفيديو في رابط البث المباشر (?widget=true) فقط بعد القبول من D1.`;
+                statusEl.className = "text-xs text-emerald-300 font-semibold";
+            }
+        }
+
+        function applyYoutubeAlertVideo() {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            const input = document.getElementById("setting-youtube-video-url");
+            const videoId = extractYoutubeVideoId(input ? input.value : "");
+            if (!videoId) { showToast("⚠️ يرجى إدخال رابط يوتيوب صحيح"); return; }
+            activeYoutubeVideoId = videoId;
+            safeStorageSet(YOUTUBE_VIDEO_STORAGE_KEY, activeYoutubeVideoId);
+            syncStreamerPanelInputs();
+            updateYoutubeVideoStatusUI();
+            showToast("✅ تم حفظ فيديو يوتيوب لرابط البث المباشر");
+        }
+
+        function clearYoutubeAlertVideo() {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            activeYoutubeVideoId = "";
+            safeStorageSet(YOUTUBE_VIDEO_STORAGE_KEY, "");
+            const input = document.getElementById("setting-youtube-video-url");
+            if (input) input.value = "";
+            syncStreamerPanelInputs();
+            updateYoutubeVideoStatusUI();
+            showToast("تمت العودة إلى الفيديو المباشر في رابط البث");
+        }
+
+        function isApiConfigured() {
+            return Boolean(API_BASE_URL && !API_BASE_URL.includes("YOUR-SUBDOMAIN"));
+        }
+
+        function safeStorageGet(key) {
+            try { return localStorage.getItem(key); } catch (e) { return null; }
+        }
+
+        function safeStorageSet(key, value) {
+            try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+        }
+
+        function getLastTransferTimestampMs() {
+            const devRaw = Number(safeStorageGet(getDeviceCooldownKey()) || 0);
+            const legacyRaw = Number(safeStorageGet(TRANSFER_COOLDOWN_KEY) || 0);
+            return Math.max(Number.isFinite(devRaw) ? devRaw : 0, Number.isFinite(legacyRaw) ? legacyRaw : 0);
+        }
+
+        function getRemainingCooldownMs() {
+            const rawTs = getLastTransferTimestampMs();
+            if (!rawTs || rawTs <= 0) return 0;
+            const elapsed = Date.now() - rawTs;
+            return elapsed < TRANSFER_COOLDOWN_MS ? (TRANSFER_COOLDOWN_MS - elapsed) : 0;
+        }
+
+        function getRemainingCopySeconds() {
+            if (!copyUnlockDeadlineMs) return 0;
+            const remMs = copyUnlockDeadlineMs - Date.now();
+            return remMs > 0 ? Math.ceil(remMs / 1000) : 0;
+        }
+
+        function formatCountdown(ms) {
+            const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+            const mins = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+            const secs = String(totalSeconds % 60).padStart(2, "0");
+            return `${mins}:${secs}`;
+        }
+
+        function startTransferCooldown() {
+            const nowStr = String(Date.now());
+            safeStorageSet(getDeviceCooldownKey(), nowStr);
+            safeStorageSet(TRANSFER_COOLDOWN_KEY, nowStr);
+            wasCooldownActive = true;
+            updateTransferCooldownUI();
+        }
+
+        function updateTransferCooldownUI() {
+            const remainingMs = getRemainingCooldownMs();
+            const remainingCopySec = getRemainingCopySeconds();
+            const digitsVal = getSenderLastDigitsInput();
+            const digitsOk = /^\d{4}$/.test(digitsVal);
+            const showBtn = document.getElementById("btn-show-transfer");
+            const confirmBtn = document.getElementById("btn-confirm-transfer");
+            const hintEl = document.getElementById("transfer-cooldown-hint");
+            const copyReqEl = document.getElementById("transfer-copy-requirement");
+            const digitsHintEl = document.getElementById("sender-digits-hint");
+            const digitsInputEl = document.getElementById("input-sender-last-digits");
+
+            if (digitsHintEl) {
+                if (digitsOk) {
+                    digitsHintEl.textContent = `✅ تم إدخال آخر 4 أرقام (${digitsVal}) بنجاح.`;
+                    digitsHintEl.className = "text-[11px] font-bold text-emerald-300 text-center";
+                } else {
+                    digitsHintEl.textContent = `أدخل آخر 4 أرقام كمرجع للمراجعة اليدوية (${digitsVal.length}/4).`;
+                    digitsHintEl.className = "text-[11px] font-bold text-amber-300 text-center";
+                }
+            }
+
+            if (digitsInputEl) {
+                digitsInputEl.classList.toggle("border-emerald-400/70", digitsOk);
+                digitsInputEl.classList.toggle("border-white/15", !digitsOk);
+            }
+
+            if (remainingMs > 0) {
+                wasCooldownActive = true;
+                const formatted = formatCountdown(remainingMs);
+                if (showBtn) {
+                    showBtn.disabled = true;
+                    showBtn.textContent = `⏳ متاح بعد ${formatted} لإجراء تحويل آخر`;
+                    showBtn.classList.add("opacity-60", "cursor-not-allowed");
+                }
+                if (confirmBtn) {
+                    confirmBtn.disabled = true;
+                    confirmBtn.textContent = `⏳ مؤقت دقيقة واحدة نشط (${formatted})`;
+                    confirmBtn.classList.add("opacity-50", "cursor-not-allowed");
+                }
+                if (copyReqEl) copyReqEl.textContent = `تم تفعيل مؤقت دقيقة واحدة بعد آخر تحويل (${formatted}).`;
+                if (hintEl) {
+                    hintEl.textContent = `تم تفعيل مؤقت دقيقة واحدة بعد آخر تحويل؛ يمكنك إجراء تحويل آخر بعد ${formatted}`;
+                    hintEl.classList.remove("hidden");
+                }
+                return;
+            }
+
+            wasCooldownActive = false;
+            if (showBtn) {
+                showBtn.disabled = false;
+                showBtn.textContent = "⚡ إظهار كود التحويل السريع";
+                showBtn.classList.remove("opacity-60", "cursor-not-allowed");
+                showBtn.classList.add("cursor-pointer");
+            }
+
+            const isCopyUnlocked = copyUnlockDeadlineMs > 0 && Date.now() >= copyUnlockDeadlineMs;
+            const canEnableConfirm = isCopyUnlocked && digitsOk;
+            if (confirmBtn) {
+                if (canEnableConfirm) {
+                    confirmBtn.disabled = false;
+                    confirmBtn.textContent = "✅ تم التحويل (إرسال للمراجعة)";
+                    confirmBtn.classList.remove("opacity-50", "cursor-not-allowed");
+                    confirmBtn.classList.add("cursor-pointer");
+                } else {
+                    confirmBtn.disabled = true;
+                    if (!copyUnlockDeadlineMs) confirmBtn.textContent = "🔒 تم التحويل (انسخ الكود وأدخل 4 أرقام)";
+                    else if (remainingCopySec > 0) confirmBtn.textContent = `⏳ انتظر ${remainingCopySec}ث وأدخل 4 أرقام (${digitsVal.length}/4)`;
+                    else confirmBtn.textContent = `🔒 أدخل آخر 4 أرقام من رقمك (${digitsVal.length}/4)`;
+                    confirmBtn.classList.add("opacity-50", "cursor-not-allowed");
+                }
+            }
+
+            if (copyReqEl) {
+                if (canEnableConfirm) {
+                    copyReqEl.textContent = "✅ اكتملت الشروط؛ يمكنك الآن الضغط على \"تم التحويل\".";
+                    copyReqEl.className = "text-center text-xs font-bold text-emerald-300";
+                } else if (!copyUnlockDeadlineMs) {
+                    copyReqEl.textContent = "اضغط على \"نسخ الكود\" أولاً وانتظر 20 ثانية مع إدخال آخر 4 أرقام من رقمك.";
+                    copyReqEl.className = "text-center text-xs font-bold text-amber-300";
+                } else if (remainingCopySec > 0) {
+                    copyReqEl.textContent = `متبقي ${remainingCopySec} ثانية بعد النسخ، وتأكد من إدخال 4 أرقام (${digitsVal.length}/4).`;
+                    copyReqEl.className = "text-center text-xs font-bold text-sky-300";
+                } else {
+                    copyReqEl.textContent = `⚠️ يرجى إدخال آخر 4 أرقام من رقمك المحوّل منه (${digitsVal.length}/4).`;
+                    copyReqEl.className = "text-center text-xs font-bold text-amber-300";
+                }
+            }
+            if (hintEl) { hintEl.textContent = ""; hintEl.classList.add("hidden"); }
+        }
+
+        function showToast(message) {
+            const box = document.getElementById("toast-box");
+            const textEl = document.getElementById("toast-text");
+            if (!box || !textEl) return;
+            textEl.textContent = message;
+            box.classList.remove("hidden");
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => box.classList.add("hidden"), 3400);
+        }
+
+        function formatDateTime(isoStr) {
+            if (!isoStr) return "الآن";
+            const d = new Date(isoStr);
+            if (Number.isNaN(d.getTime())) return isoStr;
+            return d.toLocaleString("ar-LY", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+        }
+
+        function getNetworkLabel(net) {
+            return net === "almadar" ? "المدار" : "ليبيانا";
+        }
+
+        function getStatusBadge(status, notified) {
+            if (status === "approved") {
+                const alertTag = Number(notified) === 0 ? " • بانتظار العرض في رابط البث" : " • تم الإرسال للبث";
+                return `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-black text-[11px]">مقبول${alertTag}</span>`;
+            }
+            if (status === "rejected") {
+                return `<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 font-black text-[11px]">مرفوض</span>`;
+            }
+            return `<span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 font-black text-[11px]">قيد المراجعة</span>`;
+        }
+
+        function getCombinedUrlParams() {
+            const params = new URLSearchParams(window.location.search || "");
+            const hash = window.location.hash || "";
+            const qIndex = hash.indexOf("?");
+            if (qIndex !== -1) {
+                const hashParams = new URLSearchParams(hash.slice(qIndex + 1));
+                hashParams.forEach((v, k) => { if (!params.has(k)) params.set(k, v); });
+            }
+            const ampIndex = hash.indexOf("&");
+            if (ampIndex !== -1) {
+                const extraParams = new URLSearchParams(hash.slice(ampIndex + 1));
+                extraParams.forEach((v, k) => { if (!params.has(k)) params.set(k, v); });
+            }
+            return params;
+        }
+
+        function isTopWidgetMode() {
+            const params = getCombinedUrlParams();
+            const hash = (window.location.hash || "").toLowerCase();
+            return params.get("top") === "true" || hash.includes("top=true") || hash.includes("/top/cgtevil");
+        }
+
+        function isWidgetMode() {
+            if (isTopWidgetMode()) return false;
+            const params = getCombinedUrlParams();
+            const hash = (window.location.hash || "").toLowerCase();
+            return params.get("widget") === "true" || hash.includes("widget=true") || hash.includes("/d/cgtevil");
+        }
+
+        function getAccessRole() {
+            const role = (getCombinedUrlParams().get("role") || "").toLowerCase().trim();
+            return (role === "donor" || role === "streamer") ? role : "default";
+        }
+
+        function buildRoleUrl(role) {
+            const currentBase = window.location.origin && window.location.origin.startsWith("http")
+                ? `${window.location.origin}${window.location.pathname}`
+                : TARGET_WIDGET_URL.split("?")[0];
+            return `${currentBase}?role=${encodeURIComponent(role)}`;
+        }
+
+        async function writeTextToClipboard(text) {
+            const value = String(text || "");
+            if (!value) return false;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(value);
+                    return true;
+                }
+            } catch (e) {}
+            try {
+                const temp = document.createElement("textarea");
+                temp.value = value;
+                temp.setAttribute("readonly", "");
+                temp.style.position = "fixed";
+                temp.style.opacity = "0";
+                document.body.appendChild(temp);
+                temp.focus();
+                temp.select();
+                const ok = document.execCommand("copy");
+                temp.remove();
+                return Boolean(ok);
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function copyRoleLink(inputId, toastMessage) {
+            const input = document.getElementById(inputId);
+            if (!input || !input.value) return;
+            try { input.select(); input.setSelectionRange(0, input.value.length); } catch (e) {}
+            const copied = await writeTextToClipboard(input.value);
+            if (copied) showToast(`✅ ${toastMessage}`);
+            else showToast("⚠️ تعذر النسخ تلقائياً؛ انسخ الرابط يدوياً");
+        }
+
+        function getStreamerToken() {
+            try {
+                const token = sessionStorage.getItem(STREAMER_TOKEN_STORAGE_KEY);
+                return token && token.trim() ? token.trim() : "";
+            } catch (e) {
+                return "";
+            }
+        }
+
+        function streamerApiHeaders(extra = {}) {
+            const headers = Object.assign({ "Content-Type": "application/json" }, extra);
+            const token = getStreamerToken();
+            if (token) headers.Authorization = `Bearer ${token}`;
+            return headers;
+        }
+
+        function isStreamerAuthenticated() {
+            if (getAccessRole() === "donor") return false;
+            const token = getStreamerToken();
+            if (!token) return false;
+            try {
+                const part = token.split(".")[1];
+                if (!part) return false;
+                const normalized = part.replace(/-/g, "+").replace(/_/g, "/");
+                const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+                const payload = JSON.parse(atob(padded));
+                return payload && payload.sub === CORRECT_STREAMER_USER && Number(payload.exp) > Math.floor(Date.now() / 1000);
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function logoutStreamer() {
+            try { sessionStorage.removeItem(STREAMER_TOKEN_STORAGE_KEY); } catch (e) {}
+            try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) {}
+            try { sessionStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) {}
+            const panel = document.getElementById("streamer-panel-modal");
+            if (panel) panel.classList.add("hidden");
+            updateAuthUI();
+            showToast("تم تسجيل الخروج من لوحة الستريمر");
+        }
+
+        function updateAuthUI() {
+            const role = getAccessRole();
+            const authed = isStreamerAuthenticated();
+            const loginBtn = document.getElementById("btn-open-login");
+            const panelBtn = document.getElementById("btn-open-panel");
+            if (role === "donor") {
+                if (loginBtn) loginBtn.classList.add("hidden");
+                if (panelBtn) panelBtn.classList.add("hidden");
+                updateStreamerSoundUI();
+                return;
+            }
+            if (loginBtn) loginBtn.classList.toggle("hidden", authed);
+            if (panelBtn) panelBtn.classList.toggle("hidden", !authed);
+            updateStreamerSoundUI();
+        }
+
+        function clearLoginError() {
+            const errEl = document.getElementById("login-error-msg");
+            const userInput = document.getElementById("login-username");
+            const passInput = document.getElementById("login-password");
+            if (errEl) { errEl.textContent = ""; errEl.classList.add("hidden"); }
+            if (userInput) { userInput.classList.remove("border-rose-500"); userInput.classList.add("border-white/15"); }
+            if (passInput) { passInput.classList.remove("border-rose-500"); passInput.classList.add("border-white/15"); }
+        }
+
+        function setLoginError(message, highlightUser, highlightPass) {
+            const errEl = document.getElementById("login-error-msg");
+            const userInput = document.getElementById("login-username");
+            const passInput = document.getElementById("login-password");
+            if (errEl) { errEl.textContent = message; errEl.classList.remove("hidden"); }
+            if (userInput) {
+                userInput.classList.toggle("border-rose-500", Boolean(highlightUser));
+                userInput.classList.toggle("border-white/15", !highlightUser);
+            }
+            if (passInput) {
+                passInput.classList.toggle("border-rose-500", Boolean(highlightPass));
+                passInput.classList.toggle("border-white/15", !highlightPass);
+            }
+        }
+
+        function openLoginModal() {
+            if (getAccessRole() === "donor") { showToast("هذا الرابط مخصص للداعم فقط"); return; }
+            clearLoginError();
+            document.getElementById("login-username").value = "";
+            document.getElementById("login-password").value = "";
+            document.getElementById("login-modal").classList.remove("hidden");
+        }
+
+        function closeLoginModal() {
+            clearLoginError();
+            document.getElementById("login-modal").classList.add("hidden");
+        }
+
+        async function submitStreamerLogin() {
+            const user = document.getElementById("login-username").value.trim();
+            const pass = document.getElementById("login-password").value;
+            if (!user || !pass) {
+                setLoginError("يرجى إدخال اسم المستخدم وكلمة المرور.", !user, !pass);
+                return;
+            }
+            if (!isApiConfigured()) {
+                setLoginError("خادم تسجيل الدخول غير مضبوط.", false, false);
+                return;
+            }
+
+            const submitButton = document.querySelector("#login-modal button[onclick='submitStreamerLogin()']");
+            if (submitButton) { submitButton.disabled = true; submitButton.textContent = "⏳ جارٍ التحقق..."; }
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username: user, password: pass })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || !data.ok || !data.token) {
+                    setLoginError(data.error || "تعذر تسجيل الدخول. تحقق من البيانات وإعدادات الخادم.", true, true);
+                    return;
+                }
+
+                try { sessionStorage.setItem(STREAMER_TOKEN_STORAGE_KEY, data.token); }
+                catch (e) {
+                    setLoginError("المتصفح يمنع حفظ جلسة الدخول. اسمح بملفات الجلسة ثم أعد المحاولة.", false, false);
+                    return;
+                }
+                clearLoginError();
+                if (isStreamerLinkRole()) {
+                    if (safeStorageGet(SOUND_ENABLED_STORAGE_KEY) === null) safeStorageSet(SOUND_ENABLED_STORAGE_KEY, "1");
+                    requestPhoneNotificationPermission();
+                    ensureStreamerAudioContext();
+                    playStreamerNotificationChime(true);
+                }
+                closeLoginModal();
+                updateAuthUI();
+                await fetchDonationsFromDb(true);
+                startStreamerBackgroundPolling();
+                showToast("✅ تم تسجيل الدخول والتحقق من الخادم");
+                toggleStreamerPanel(true);
+            } catch (error) {
+                setLoginError("تعذر الاتصال بخادم تسجيل الدخول. حاول مجدداً.", false, false);
+            } finally {
+                if (submitButton) { submitButton.disabled = false; submitButton.textContent = "تسجيل الدخول"; }
+                const passInput = document.getElementById("login-password");
+                if (passInput) passInput.value = "";
+            }
+        }
+
+        function toggleStreamerPanel(show) {
+            if (show && !isStreamerAuthenticated()) { openLoginModal(); return; }
+            const panel = document.getElementById("streamer-panel-modal");
+            if (!panel) return;
+            if (show) {
+                syncStreamerPanelInputs();
+                updateYoutubeVideoStatusUI();
+                updateStreamerSoundUI();
+                panel.classList.remove("hidden");
+                bindButtonResilienceGuards();
+                fetchDonationsFromDb();
+            } else {
+                panel.classList.add("hidden");
+            }
+        }
+
+        function buildShareableWidgetUrl() {
+            const currentBase = window.location.origin && window.location.origin.startsWith("http")
+                ? `${window.location.origin}${window.location.pathname}`
+                : TARGET_WIDGET_URL.split("?")[0];
+            const query = new URLSearchParams({ widget: "true" });
+            if (activeYoutubeVideoId) query.set("yt", activeYoutubeVideoId);
+            return `${currentBase}?${query.toString()}#/d/cgtevil`;
+        }
+
+        function buildTopSupportersWidgetUrl() {
+            const currentBase = window.location.origin && window.location.origin.startsWith("http")
+                ? `${window.location.origin}${window.location.pathname}`
+                : TARGET_WIDGET_URL.split("?")[0];
+            return `${currentBase}?top=true#/top/cgtevil`;
+        }
+
+        function syncStreamerPanelInputs() {
+            const widgetUrl = buildShareableWidgetUrl();
+            const widgetInput = document.getElementById("widget-url-input");
+            const openWidgetBtn = document.getElementById("open-widget-link-btn");
+            const topWidgetInput = document.getElementById("top-supporters-widget-url-input");
+            const donorLinkInput = document.getElementById("donor-link-input");
+            const streamerLinkInput = document.getElementById("streamer-link-input");
+            const ytInput = document.getElementById("setting-youtube-video-url");
+
+            if (widgetInput) widgetInput.value = widgetUrl;
+            if (openWidgetBtn) openWidgetBtn.href = widgetUrl;
+            if (topWidgetInput) topWidgetInput.value = buildTopSupportersWidgetUrl();
+            if (donorLinkInput) donorLinkInput.value = buildRoleUrl("donor");
+            if (streamerLinkInput) streamerLinkInput.value = buildRoleUrl("streamer");
+            if (ytInput) ytInput.value = buildYoutubeWatchUrl(activeYoutubeVideoId);
+        }
+
+        async function copyWidgetUrl() {
+            const input = document.getElementById("widget-url-input");
+            if (!input) return;
+            const url = buildShareableWidgetUrl();
+            input.value = url;
+            try { input.select(); input.setSelectionRange(0, url.length); } catch (e) {}
+            const copied = await writeTextToClipboard(url);
+            if (copied) showToast("✅ تم نسخ رابط البث المباشر");
+            else showToast("⚠️ تعذر النسخ تلقائياً؛ انسخ الرابط يدوياً");
+        }
+
+        function selectNetwork(net) {
+            selectedNetwork = net;
+            const libBtn = document.getElementById("net-libyana");
+            const madBtn = document.getElementById("net-almadar");
+            if (net === "libyana") {
+                libBtn.className = "p-3.5 rounded-2xl border-2 border-emerald-400 bg-emerald-500/15 text-white font-extrabold flex flex-col items-center justify-center gap-1 transition cursor-pointer";
+                madBtn.className = "p-3.5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 font-extrabold flex flex-col items-center justify-center gap-1 transition cursor-pointer";
+            } else {
+                madBtn.className = "p-3.5 rounded-2xl border-2 border-sky-400 bg-sky-500/15 text-white font-extrabold flex flex-col items-center justify-center gap-1 transition cursor-pointer";
+                libBtn.className = "p-3.5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 font-extrabold flex flex-col items-center justify-center gap-1 transition cursor-pointer";
+            }
+            updateNetworkAmountUI();
+        }
+
+        function setPresetAmount(val) {
+            const limits = getNetworkLimits(selectedNetwork);
+            const clamped = Math.min(limits.max, Math.max(limits.min, Number(val)));
+            document.getElementById("input-amount").value = clamped;
+            syncPresetHighlights();
+        }
+
+        function openTransferModal() {
+            const remainingMs = getRemainingCooldownMs();
+            if (remainingMs > 0) {
+                updateTransferCooldownUI();
+                showToast(`⏳ يرجى الانتظار ${formatCountdown(remainingMs)} قبل إجراء تحويل آخر`);
+                return;
+            }
+            const nameCheck = validateDonorName();
+            if (!nameCheck.valid) { showToast(nameCheck.message); return; }
+            const check = validateSupportAmount(document.getElementById("input-amount").value, selectedNetwork);
+            if (!check.valid) { showToast(check.message); return; }
+
+            const amount = check.amount;
+            const donorName = nameCheck.name;
+            const phone = selectedNetwork === "libyana" ? DEFAULT_LIBYANA_PHONE : DEFAULT_ALMADAR_PHONE;
+            const ussdAmount = selectedNetwork === "libyana" ? amount * 1000 : amount;
+            const ussd = selectedNetwork === "libyana"
+                ? `*122*${phone}*${ussdAmount}#`
+                : `*140*4*1*${amount}*${phone}#`;
+
+            pendingTrackingCode = generateTrackingCode(selectedNetwork);
+            transferModalOpenedAtMs = Date.now();
+            hasCopiedUssdCode = false;
+            copyUnlockDeadlineMs = 0;
+            wasCopyDelayRunning = false;
+
+            const digitsInput = document.getElementById("input-sender-last-digits");
+            if (digitsInput) digitsInput.value = "";
+
+            document.getElementById("ussd-code-display").textContent = ussd;
+            document.getElementById("tracking-code-display").textContent = `رمز التتبع: ${pendingTrackingCode}`;
+            document.getElementById("ussd-call-link").href = `tel:${encodeURIComponent(ussd)}`;
+            const amountText = selectedNetwork === "libyana"
+                ? `${amount} د.ل (${ussdAmount} درهم)`
+                : `${amount} د.ل`;
+            document.getElementById("transfer-summary").textContent = `الداعم: ${donorName} • المبلغ: ${amountText} • الشبكة: ${getNetworkLabel(selectedNetwork)} (${phone})`;
+            updateTransferCooldownUI();
+            document.getElementById("transfer-modal").classList.remove("hidden");
+        }
+
+        function closeTransferModal() {
+            document.getElementById("transfer-modal").classList.add("hidden");
+        }
+
+        async function copyUssdCode() {
+            const code = document.getElementById("ussd-code-display")?.textContent || "";
+            if (!code) return;
+            let copied = false;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(code);
+                    copied = true;
+                } else {
+                    const temp = document.createElement("textarea");
+                    temp.value = code;
+                    temp.setAttribute("readonly", "");
+                    temp.style.position = "fixed";
+                    temp.style.opacity = "0";
+                    document.body.appendChild(temp);
+                    temp.focus();
+                    temp.select();
+                    copied = document.execCommand("copy");
+                    temp.remove();
+                }
+            } catch (e) {
+                copied = false;
+            }
+            if (!copied) {
+                showToast("⚠️ تعذر نسخ الكود تلقائياً؛ حدده وانسخه يدوياً.");
+                return;
+            }
+            hasCopiedUssdCode = true;
+            if (!copyUnlockDeadlineMs || Date.now() >= copyUnlockDeadlineMs) {
+                copyUnlockDeadlineMs = Date.now() + COPY_UNLOCK_DELAY_MS;
+                wasCopyDelayRunning = true;
+            }
+            updateTransferCooldownUI();
+            showToast("✅ تم نسخ الكود؛ انتظر 20 ثانية وأدخل آخر 4 أرقام من رقمك");
+        }
+
+        function getLocalDonations() {
+            try {
+                const raw = safeStorageGet(DONATIONS_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveLocalDonation(record) {
+            const filtered = filterOutDeletedItems(getLocalDonations()).filter(
+                (x) => (x.alert_uid || x.id) !== (record.alert_uid || record.id)
+            );
+            filtered.unshift(record);
+            safeStorageSet(DONATIONS_STORAGE_KEY, JSON.stringify(filtered.slice(0, 50)));
+        }
+
+        function sortDonationsPendingFirst(items) {
+            const list = Array.isArray(items) ? items.slice() : [];
+            const rank = (status) => {
+                if (!status || status === "pending") return 0;
+                if (status === "approved") return 1;
+                return 2;
+            };
+            return list.sort((a, b) => {
+                const diff = rank(a.review_status) - rank(b.review_status);
+                if (diff !== 0) return diff;
+                return (new Date(b.created_at || 0).getTime() || 0) - (new Date(a.created_at || 0).getTime() || 0);
+            });
+        }
+
+        function syncDonationsState(items) {
+            const list = normalizeIncomingDonationItems(filterOutDeletedItems(Array.isArray(items) ? items : []));
+            cachedDonations = list;
+            safeStorageSet(DONATIONS_STORAGE_KEY, JSON.stringify(list));
+            renderTopSupporters(list);
+            renderStreamerDonations(list);
+            renderApprovedSupporters(list);
+            handleStreamerPendingAlerts(list);
+            try {
+                if (broadcastChannel) {
+                    broadcastChannel.postMessage({ type: "DONATIONS_UPDATED", payload: { items: list } });
+                }
+            } catch (e) {}
+        }
+
+        async function refreshAndPurgeOldDonations() {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            await fetchDonationsFromDb(true);
+            showToast("🔄 تم تحديث الطلبات من D1 دون حذفها.");
+        }
+
+        async function renewTopSupportersInSupportPage() {
+            if (!isStreamerAuthenticated()) {
+                openLoginModal();
+                showToast("⚠️ يرجى تسجيل الدخول أولاً لتجديد قائمة أبرز 3 داعمين");
+                return;
+            }
+            if (!isApiConfigured()) {
+                showToast("⚠️ عنوان API غير مضبوط");
+                return;
+            }
+
+            const btn = document.getElementById("btn-renew-top-supporters");
+            const originalText = btn ? btn.textContent : "🔄 تجديد قائمة أبرز 3 داعمين";
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = "⏳ جارٍ التجديد...";
+            }
+
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/donations?_t=${Date.now()}`, {
+                    cache: "no-store",
+                    headers: streamerApiHeaders()
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (res.status === 401) {
+                    logoutStreamer();
+                    openLoginModal();
+                    throw new Error("انتهت صلاحية الجلسة، سجل الدخول مجدداً");
+                }
+                if (!res.ok || !data.ok || !Array.isArray(data.items)) {
+                    throw new Error(data.error || `تعذر جلب البيانات (${res.status})`);
+                }
+
+                lastRenderedTopSignature = "";
+                syncDonationsState(data.items);
+
+                if (broadcastChannel) {
+                    try {
+                        broadcastChannel.postMessage({
+                            type: "DONATIONS_UPDATED",
+                            payload: { items: data.items, forceTopRefresh: true }
+                        });
+                    } catch (e) {}
+                }
+
+                showToast("✅ تم تجديد قائمة أبرز 3 داعمين بنجاح");
+            } catch (e) {
+                showToast(`⚠️ ${e.message || "تعذر تحديث قائمة الداعمين من D1"}`);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                }
+            }
+        }
+
+        async function deleteDonationFromWorker(alertUid) {
+            if (!isApiConfigured() || !isStreamerAuthenticated()) return false;
+            const encoded = encodeURIComponent(alertUid);
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/donations/${encoded}`, {
+                    method: "DELETE",
+                    headers: streamerApiHeaders()
+                });
+                const data = await res.json().catch(() => ({}));
+                return res.ok && data.ok === true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function clearOldDonationsFromWorker(uidsToDelete) {
+            if (!isApiConfigured() || !isStreamerAuthenticated()) return false;
+            const list = Array.isArray(uidsToDelete)
+                ? [...new Set(uidsToDelete.map((x) => String(x || "").trim()).filter(Boolean))]
+                : [];
+            if (!list.length) return true;
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/donations/clear`, {
+                    method: "POST",
+                    headers: streamerApiHeaders(),
+                    body: JSON.stringify({ alert_uids: list })
+                });
+                const data = await res.json().catch(() => ({}));
+                return res.ok && data.ok === true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function deleteSingleDonation(alertUid) {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            const cleanUid = String(alertUid || "").trim();
+            if (!cleanUid) return;
+            const sourceList = filterOutDeletedItems(cachedDonations);
+            const target = sourceList.find((item) =>
+                String(item.alert_uid || "") === cleanUid || String(item.id || "") === cleanUid
+            );
+            const label = target ? `${target.donor_name || "داعم"} (${Number(target.amount) || 0} د.ل)` : "الداعم";
+            const serverId = String((target && (target.alert_uid || target.id)) || cleanUid);
+            if (!await deleteDonationFromWorker(serverId)) {
+                showToast("⚠️ لم يتم الحذف من D1. لم نغيّر القائمة المحلية.");
+                return;
+            }
+            const idsToPurge = [cleanUid, serverId, target?.id, target?.alert_uid].filter(Boolean);
+            markUidsAsPermanentlyDeleted(idsToPurge);
+            const remaining = sourceList.filter((item) => {
+                const u = String(item.alert_uid || "").trim();
+                const i = String(item.id || "").trim();
+                return !idsToPurge.includes(u) && !idsToPurge.includes(i);
+            });
+            syncDonationsState(remaining);
+            showToast(`🗑️ تم حذف ${label} نهائياً من D1`);
+        }
+
+        async function clearAllApprovedSupporters() {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            const sourceList = filterOutDeletedItems(cachedDonations);
+            const approvedList = getApprovedSupporters(sourceList);
+            if (!approvedList.length) { showToast("لا يوجد داعمون مقبولون لمسحهم"); return; }
+            if (!window.confirm(`هل أنت متأكد من مسح جميع الداعمين المقبولين (${approvedList.length}) نهائياً؟`)) return;
+
+            const approvedUids = [...new Set(approvedList.flatMap(item =>
+                [item.alert_uid, item.id].map(x => String(x || "").trim()).filter(Boolean)
+            ))];
+            if (!await clearOldDonationsFromWorker(approvedUids)) {
+                showToast("⚠️ تعذر حذف الداعمين من D1؛ لم يتم تغيير القائمة.");
+                return;
+            }
+            markUidsAsPermanentlyDeleted(approvedUids);
+            clearSeenWidgetAlertsSession();
+            const remaining = sourceList.filter(item => {
+                const u = String(item.alert_uid || "").trim();
+                const i = String(item.id || "").trim();
+                return !approvedUids.includes(u) && !approvedUids.includes(i);
+            });
+            syncDonationsState(remaining);
+            showToast(`🗑️ تم مسح جميع الداعمين المقبولين (${approvedList.length})`);
+        }
+
+        async function clearOldSupporters() {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            const sourceList = filterOutDeletedItems(cachedDonations);
+            if (!sourceList.length) { showToast("لا توجد طلبات لمسحها"); return; }
+            if (!window.confirm("هل أنت متأكد من مسح جميع الداعمين وطلبات الدعم نهائياً؟")) return;
+
+            isReviewActionInProgress = true;
+            clearInterval(window.__streamerPendingPollInterval);
+            try {
+                const ids = [...new Set(sourceList.flatMap(item =>
+                    [item.alert_uid, item.id].map(x => String(x || "").trim()).filter(Boolean)
+                ))];
+                if (!await clearOldDonationsFromWorker(ids)) {
+                    showToast("⚠️ تعذر الحذف من D1؛ لم يتم تغيير القائمة.");
+                    return;
+                }
+                markUidsAsPermanentlyDeleted(ids);
+                clearSeenWidgetAlertsSession();
+                syncDonationsState([]);
+                showToast("🧹 تم مسح جميع الطلبات من D1");
+            } finally {
+                isReviewActionInProgress = false;
+                startStreamerBackgroundPolling();
+            }
+        }
+
+        function getTopThreeSupporters(items) {
+            const approvedOnly = (items || []).filter((item) => item && item.review_status === "approved");
+            if (!approvedOnly.length) return [];
+            const totalsMap = new Map();
+            approvedOnly.forEach((item) => {
+                const rawName = String(item.donor_name || "").trim() || "داعم مجهول";
+                const key = rawName.toLowerCase();
+                const amt = Number(item.amount) || 0;
+                const prev = totalsMap.get(key) || { name: rawName, total: 0 };
+                prev.total += amt;
+                totalsMap.set(key, prev);
+            });
+            return Array.from(totalsMap.values())
+                .filter((entry) => entry.total > 0)
+                .map((entry) => [entry.name, entry.total])
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3);
+        }
+
+        function renderTopSupporters(items) {
+            const widgetTopContainer = document.getElementById("widget-top-supporters-list");
+            const sorted = getTopThreeSupporters(items);
+            if (!widgetTopContainer) return;
+
+            const nextSignature = JSON.stringify(sorted);
+            if (nextSignature === lastRenderedTopSignature) {
+                return;
+            }
+            lastRenderedTopSignature = nextSignature;
+
+            if (!sorted.length) {
+                widgetTopContainer.innerHTML = `<div class="py-2 text-center text-base font-black top-stroke-white-sm">لا يوجد داعمون معتمدون بعد</div>`;
+                return;
+            }
+
+            widgetTopContainer.innerHTML = sorted.map(([name, amount], idx) => {
+                const formattedAmount = (Number(amount) || 0).toFixed(2);
+                return `
+                    <div class="top-board-row py-1 w-full overflow-hidden">
+                        <span class="font-black italic text-xl sm:text-2xl text-right top-stroke-cyan-sm">${idx + 1}</span>
+                        <span class="font-black italic text-xl sm:text-2xl text-center truncate px-2 top-stroke-white-sm">${escapeHtml(name)}</span>
+                        <span class="font-black italic text-lg sm:text-xl text-left shrink-0 top-stroke-cyan-sm">${formattedAmount} د.ل</span>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderStreamerDonations(items) {
+            const container = document.getElementById("recent-donations-list");
+            const titleEl = document.getElementById("donations-panel-title");
+            if (!container) return;
+            const incomingPending = getIncomingPendingDonations(items);
+            const pendingCount = incomingPending.length;
+
+            if (titleEl) {
+                titleEl.textContent = pendingCount > 0
+                    ? `طلبات الدعم الواردة (D1) • بانتظار المراجعة: ${pendingCount}`
+                    : "طلبات الدعم الواردة (D1)";
+            }
+
+            if (!incomingPending.length) {
+                container.innerHTML = `<div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-center text-xs text-slate-400">لا توجد طلبات دعم واردة قيد المراجعة حالياً.</div>`;
+                return;
+            }
+
+            container.innerHTML = incomingPending.map((item) => {
+                const uid = item.alert_uid || String(item.id);
+                const refCode = item.tracking_code || (item.message && (item.message.match(/(?:LBY|MDR)-\d{4}/) || [])[0]) || "";
+                const senderDigits = item.sender_last_digits || (item.message && (item.message.match(/رقم:([0-9]{4})/) || [])[1]) || "";
+                const elapsedSec = Number(item.elapsed_seconds);
+                const copiedFlag = item.copied_code === true || Number(item.copied_code) === 1;
+                const copyLabel = copiedFlag ? "نسخ الكود: نعم" : "نسخ الكود: غير مؤكد";
+                const durationLabel = Number.isFinite(elapsedSec) && elapsedSec > 0 ? ` • مدة التفاعل: ${elapsedSec}ث` : "";
+
+                return `
+                    <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/35 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="font-black text-white">${escapeHtml(item.donor_name || "داعم")} • <span class="text-emerald-300">${Number(item.amount) || 0} د.ل</span>${refCode ? ` • <span class="text-amber-300">${escapeHtml(refCode)}</span>` : ""}${senderDigits ? ` • <span class="text-sky-300">آخر 4 أرقام: ${escapeHtml(senderDigits)}</span>` : ""}</div>
+                            ${getStatusBadge("pending", item.alert_notified)}
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                            <span>الشبكة: <strong class="text-slate-200">${getNetworkLabel(item.network)}</strong> • <span class="text-slate-300">${escapeHtml(copyLabel)}${escapeHtml(durationLabel)}</span></span>
+                            <span>الوقت: ${formatDateTime(item.created_at)}</span>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(item.message || "دعم مباشر للبث!")}</p>
+                        <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                            <button type="button" onclick="reviewDonation('${escapeHtml(uid)}', 'approve', this)" data-review-action="approve" data-review-uid="${escapeHtml(uid)}" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[11px] cursor-pointer transition">✅ قبول وإرسال للبث</button>
+                            <button type="button" onclick="reviewDonation('${escapeHtml(uid)}', 'reject', this)" data-review-action="reject" data-review-uid="${escapeHtml(uid)}" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-bold text-[11px] cursor-pointer transition">❌ رفض</button>
+                            <button type="button" onclick="deleteSingleDonation('${escapeHtml(uid)}')" data-review-action="delete" data-review-uid="${escapeHtml(uid)}" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-950/70 border border-white/15 hover:border-rose-500/40 text-slate-200 hover:text-rose-200 font-bold text-[11px] cursor-pointer transition">🗑️ حذف</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderApprovedSupporters(items) {
+            const container = document.getElementById("approved-supporters-list");
+            const countEl = document.getElementById("approved-supporters-count");
+            if (!container) return;
+
+            const approvedList = getApprovedSupporters(items);
+            if (countEl) countEl.textContent = String(approvedList.length);
+
+            if (!approvedList.length) {
+                container.innerHTML = `<div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-center text-xs text-slate-400">لا يوجد داعم مقبول حالياً.</div>`;
+                return;
+            }
+
+            container.innerHTML = approvedList.map((item) => {
+                const uid = item.alert_uid || String(item.id);
+                const cleanMsg = sanitizeAlertMessageForBroadcast(item.message || "دعم مباشر للبث!");
+                return `
+                    <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="space-y-0.5 min-w-0">
+                            <div class="font-black text-white">
+                                ${escapeHtml(item.donor_name || "داعم")} • <span class="text-emerald-300">${Number(item.amount) || 0} د.ل</span>
+                                <span class="text-[11px] text-slate-300 font-semibold">(${getNetworkLabel(item.network)})</span>
+                            </div>
+                            <div class="text-[11px] text-emerald-100/90 truncate">${escapeHtml(cleanMsg)}</div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-black text-[10px]">مقبول</span>
+                            <button type="button" onclick="deleteSingleDonation('${escapeHtml(uid)}')" data-review-action="delete" data-review-uid="${escapeHtml(uid)}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/40 text-rose-200 font-bold text-[10px] cursor-pointer transition">🗑️ حذف نهائي</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function fetchDonationsFromDb(force = false) {
+            if (!force && (isReviewActionInProgress || isFetchingDonations)) {
+                return;
+            }
+            if (!isApiConfigured()) {
+                showToast("خادم الطلبات غير مضبوط؛ لا يمكن تحميل بيانات موثوقة.");
+                return;
+            }
+            isFetchingDonations = true;
+            try {
+                if (isTopWidgetMode()) {
+                    const publicRes = await fetch(`${API_BASE_URL}/api/public/top-supporters?_t=${Date.now()}`, { cache: "no-store" });
+                    if (!publicRes.ok) return;
+                    const publicData = await publicRes.json();
+                    if (publicData && publicData.ok && Array.isArray(publicData.items)) {
+                        lastRenderedTopSignature = "";
+                        renderTopSupporters(publicData.items);
+                    }
+                    return;
+                }
+
+                const res = await fetch(`${API_BASE_URL}/api/donations?_t=${Date.now()}`, { cache: "no-store", headers: streamerApiHeaders() });
+                if (res.status === 401 && getStreamerToken()) {
+                    logoutStreamer();
+                    openLoginModal();
+                    return;
+                }
+                const data = await res.json();
+                if (!force && isReviewActionInProgress) return;
+                if (data && data.ok && Array.isArray(data.items)) {
+                    syncDonationsState(data.items);
+                }
+            } catch (e) {
+            } finally {
+                isFetchingDonations = false;
+            }
+        }
+
+        function startStreamerBackgroundPolling() {
+            clearInterval(window.__streamerPendingPollInterval);
+            if (!isStreamerAuthenticated()) return;
+            window.__streamerPendingPollInterval = setInterval(() => {
+                if (isStreamerAuthenticated() && !isReviewActionInProgress && !isFetchingDonations) {
+                    fetchDonationsFromDb(false);
+                }
+            }, 4000);
+        }
+
+        async function confirmAndDispatchSupport() {
+            const senderLastDigits = getSenderLastDigitsInput();
+            if (!/^\d{4}$/.test(senderLastDigits)) {
+                showToast("⚠️ يرجى إدخال آخر 4 أرقام من رقم هاتفك المحوّل منه");
+                updateTransferCooldownUI();
+                return;
+            }
+            if (!copyUnlockDeadlineMs || Date.now() < copyUnlockDeadlineMs) {
+                const remSec = getRemainingCopySeconds();
+                showToast(remSec > 0 ? `⏳ يرجى انتظار ${remSec} ثانية بعد نسخ الكود` : "⚠️ اضغط على \"نسخ الكود\" أولاً وانتظر 20 ثانية");
+                updateTransferCooldownUI();
+                return;
+            }
+            const remainingMs = getRemainingCooldownMs();
+            if (remainingMs > 0) {
+                updateTransferCooldownUI();
+                showToast(`⏳ يرجى الانتظار ${formatCountdown(remainingMs)} قبل إجراء تحويل آخر`);
+                return;
+            }
+            const nameCheck = validateDonorName();
+            if (!nameCheck.valid) { showToast(nameCheck.message); return; }
+            const check = validateSupportAmount(document.getElementById("input-amount").value, selectedNetwork);
+            if (!check.valid) { showToast(check.message); return; }
+
+            const amount = check.amount;
+            const donorName = nameCheck.name;
+            const rawMessage = document.getElementById("input-donor-message").value.trim() || "دعم مباشر للبث!";
+            const trackingCode = pendingTrackingCode || generateTrackingCode(selectedNetwork);
+            const messageWithRef = `${rawMessage} [${trackingCode}]`;
+            const elapsedSeconds = transferModalOpenedAtMs ? Math.max(1, Math.round((Date.now() - transferModalOpenedAtMs) / 1000)) : 20;
+            const alertUid = "alert_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+
+            const record = {
+                id: alertUid,
+                alert_uid: alertUid,
+                streamer_username: CORRECT_STREAMER_USER,
+                device_id: getOrCreateDeviceId(),
+                donor_name: donorName,
+                amount: amount,
+                message: messageWithRef,
+                tracking_code: trackingCode,
+                sender_last_digits: senderLastDigits,
+                copied_code: hasCopiedUssdCode ? 1 : 0,
+                elapsed_seconds: elapsedSeconds,
+                network: selectedNetwork,
+                video_url: activeLocalVideoUrl,
+                youtube_video_id: activeYoutubeVideoId,
+                created_at: new Date().toISOString(),
+                review_status: "pending",
+                alert_notified: 0
+            };
+
+            loadDeletedUidSet();
+            permanentlyDeletedUidSet.delete(alertUid);
+            persistDeletedUidSet();
+
+            if (isApiConfigured()) {
+                try {
+                    const res = await fetch(`${API_BASE_URL}/api/donations`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(record)
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.ok) { showToast(`⚠️ تعذر حفظ الطلب: ${data.error || `خطأ (${res.status})`}`); return; }
+                    const resolvedUid = (data.item && data.item.alert_uid) || alertUid;
+                    const resolvedId = (data.item && data.item.id) || alertUid;
+                    removeFromStoredIdSet(MANUALLY_APPROVED_UIDS_KEY, [alertUid, resolvedUid, resolvedId]);
+                    removeFromStoredIdSet(MANUALLY_REJECTED_UIDS_KEY, [alertUid, resolvedUid, resolvedId]);
+                    const serverItem = Object.assign({}, record, data.item || {}, {
+                        id: resolvedId,
+                        alert_uid: resolvedUid,
+                        review_status: "pending",
+                        alert_notified: 0
+                    });
+                    saveLocalDonation(serverItem);
+                    await fetchDonationsFromDb();
+                    const currentMerged = cachedDonations.length ? cachedDonations : getLocalDonations();
+                    const existsInMerged = currentMerged.some(
+                        (x) => (x.alert_uid || String(x.id)) === (serverItem.alert_uid || String(serverItem.id))
+                    );
+                    if (!existsInMerged) {
+                        syncDonationsState([serverItem, ...currentMerged]);
+                    }
+                    pendingTrackingCode = "";
+                    transferModalOpenedAtMs = 0;
+                    hasCopiedUssdCode = false;
+                    copyUnlockDeadlineMs = 0;
+                    wasCopyDelayRunning = false;
+                    closeTransferModal();
+                    startTransferCooldown();
+                    showToast(`⏳ تم إرسال طلبك (${trackingCode}) إلى D1؛ سيظهر الفيديو في رابط البث بعد قبوله`);
+                    return;
+                } catch (e) {
+                    showToast("⚠️ تعذر الاتصال بالخادم؛ لم يتم تسجيل الطلب. تحقق من اتصالك ثم أعد المحاولة.");
+                    return;
+                }
+            }
+
+            showToast("⚠️ خدمة تسجيل الطلبات غير متاحة حالياً؛ لم يتم تسجيل أي طلب.");
+            return;
+        }
+
+        async function reviewDonation(alertUid, action, btnEl = null) {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            if (!isApiConfigured()) { showToast("خادم الطلبات غير متاح."); return; }
+
+            const normalizedAction = action === "reject" ? "reject" : "approve";
+            const rawUid = String(alertUid || "").trim();
+            if (!rawUid || activeReviewUidSet.has(rawUid)) return;
+            activeReviewUidSet.add(rawUid);
+            isReviewActionInProgress = true;
+            clearInterval(window.__streamerPendingPollInterval);
+
+            const originalText = btnEl ? btnEl.textContent : "";
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.textContent = normalizedAction === "approve" ? "⏳ جارٍ القبول..." : "⏳ جارٍ الرفض...";
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/donations/${encodeURIComponent(rawUid)}/${normalizedAction}`, {
+                    method: "POST",
+                    headers: streamerApiHeaders(),
+                    body: JSON.stringify({ action: normalizedAction })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (response.status === 401) {
+                    logoutStreamer();
+                    openLoginModal();
+                    throw new Error("انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى");
+                }
+                if (!response.ok || !data.ok || !data.item) {
+                    throw new Error(data.error || `HTTP ${response.status}`);
+                }
+
+                const nextStatus = normalizedAction === "approve" ? "approved" : "rejected";
+                const serverItem = Object.assign({}, data.item, {
+                    review_status: nextStatus,
+                    alert_notified: normalizedAction === "approve" ? 0 : data.item.alert_notified
+                });
+
+                if (normalizedAction === "approve") {
+                    addToStoredIdSet(MANUALLY_APPROVED_UIDS_KEY, [rawUid, serverItem.alert_uid, serverItem.id]);
+                    removeFromStoredIdSet(MANUALLY_REJECTED_UIDS_KEY, [rawUid, serverItem.alert_uid, serverItem.id]);
+                } else {
+                    addToStoredIdSet(MANUALLY_REJECTED_UIDS_KEY, [rawUid, serverItem.alert_uid, serverItem.id]);
+                    removeFromStoredIdSet(MANUALLY_APPROVED_UIDS_KEY, [rawUid, serverItem.alert_uid, serverItem.id]);
+                }
+
+                const currentList = cachedDonations.length ? cachedDonations : getLocalDonations();
+                const serverId = String(serverItem.alert_uid || serverItem.id || rawUid);
+                const nextList = currentList.filter(item =>
+                    String(item.alert_uid || item.id || "") !== rawUid &&
+                    String(item.alert_uid || item.id || "") !== serverId
+                );
+                nextList.unshift(serverItem);
+                saveLocalDonation(serverItem);
+                lastRenderedTopSignature = "";
+                syncDonationsState(nextList);
+                renderStreamerDonations(nextList);
+                renderApprovedSupporters(nextList);
+                renderTopSupporters(nextList);
+
+                if (normalizedAction === "approve" && broadcastChannel) {
+                    broadcastChannel.postMessage({
+                        type: "LIVE_ALERT_DISPATCH",
+                        payload: stripDonorPhoneArtifacts(Object.assign({}, serverItem, { alert_notified: 0 }))
+                    });
+                }
+                showToast(normalizedAction === "approve"
+                    ? "✅ تم قبول الطلب ونقله إلى الداعمين المقبولين وإزالته من قائمة D1"
+                    : "❌ تم رفض الطلب وإزالته من قائمة D1");
+            } catch (error) {
+                showToast(`⚠️ ${error.message || "لم يتم تغيير الطلب في الخادم"}`);
+                await fetchDonationsFromDb(true);
+            } finally {
+                activeReviewUidSet.delete(rawUid);
+                isReviewActionInProgress = false;
+                if (btnEl) { btnEl.disabled = false; btnEl.textContent = originalText; }
+                startStreamerBackgroundPolling();
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function clearActiveAlertTimers() {
+            clearTimeout(window.__alertHideTimer);
+            window.__alertHideTimer = null;
+            clearTimeout(window.__alertNextTimer);
+            window.__alertNextTimer = null;
+        }
+
+        async function sendAlertAck(alertKeys) {
+            if (!isApiConfigured()) return;
+            const keys = Array.isArray(alertKeys)
+                ? [...new Set(alertKeys.map((k) => String(k || "").trim()).filter(Boolean))]
+                : [];
+            if (!keys.length) return;
+            keys.forEach((k) => pendingAlertAckIds.add(k));
+            if (isAlertAckInProgress) return;
+            isAlertAckInProgress = true;
+            try {
+                const batch = Array.from(pendingAlertAckIds).slice(0, 20);
+                const res = await fetch(`${API_BASE_URL}/api/alerts/ack`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ids: batch, alert_uids: batch })
+                });
+                if (res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    if (data && data.ok) {
+                        batch.forEach((id) => pendingAlertAckIds.delete(id));
+                    }
+                }
+            } catch (e) {
+            } finally {
+                isAlertAckInProgress = false;
+            }
+        }
+
+        async function flushAlertAcknowledgements() {
+            if (!pendingAlertAckIds.size) return;
+            await sendAlertAck(Array.from(pendingAlertAckIds));
+        }
+
+        function finishCurrentAlert() {
+            clearActiveAlertTimers();
+            const ackKeys = [];
+            if (activeAlertStableId) {
+                markWidgetAlertAsSeen(activeAlertStableId);
+                ackKeys.push(activeAlertStableId);
+                activeAlertStableId = "";
+            }
+            if (activeAlertDbId > 0) {
+                ackKeys.push(String(activeAlertDbId));
+                activeAlertDbId = 0;
+            }
+            if (ackKeys.length) {
+                sendAlertAck(ackKeys);
+            }
+            const card = document.getElementById("live-alert-card");
+            const localVideo = document.getElementById("alert-local-video");
+            const ytFrame = document.getElementById("alert-youtube-frame");
+            const scrim = document.getElementById("alert-video-scrim");
+
+            if (localVideo) {
+                localVideo.onended = null;
+                localVideo.onerror = null;
+                try { localVideo.pause(); } catch (e) {}
+                localVideo.classList.add("hidden");
+            }
+            if (ytFrame) {
+                ytFrame.removeAttribute("src");
+                ytFrame.classList.add("hidden");
+            }
+            if (scrim) scrim.classList.add("hidden");
+            if (card) card.classList.add("hidden");
+
+            isShowingAlert = false;
+            window.__alertNextTimer = setTimeout(() => processNextAlert(), 400);
+        }
+
+        function enqueueAlert(item) {
+            if (!isWidgetMode()) return;
+            if (!item || !isExplicitlyApprovedForLiveStream(item)) return;
+            const cleanItem = stripDonorPhoneArtifacts(item);
+            const stableId = String(cleanItem.alert_uid || cleanItem.id || "").trim();
+            if (stableId && seenWidgetAlertIds.has(stableId)) return;
+            cleanItem.id = stableId || cleanItem.id;
+            cleanItem.db_id = Number(cleanItem.db_id || cleanItem.database_id || 0) || 0;
+            alertQueue.push(cleanItem);
+            if (!isShowingAlert) processNextAlert();
+        }
+
+        async function playLocalVideoFull(videoEl, videoUrl) {
+            if (!videoEl || !videoUrl) return false;
+            videoEl.src = videoUrl;
+            videoEl.currentTime = 0;
+            videoEl.muted = false;
+            videoEl.classList.remove("hidden");
+
+            return new Promise((resolve) => {
+                let settled = false;
+                const done = (ok) => {
+                    if (settled) return;
+                    settled = true;
+                    videoEl.onended = null;
+                    videoEl.onerror = null;
+                    resolve(ok);
+                };
+                videoEl.onended = () => done(true);
+                videoEl.onerror = () => done(false);
+
+                videoEl.play().catch(async () => {
+                    videoEl.muted = true;
+                    try {
+                        await videoEl.play();
+                    } catch (mutedErr) {
+                        done(false);
+                    }
+                });
+            });
+        }
+
+        async function processNextAlert() {
+            clearActiveAlertTimers();
+            if (!isWidgetMode() || !alertQueue.length) {
+                isShowingAlert = false;
+                return;
+            }
+            isShowingAlert = true;
+            const current = stripDonorPhoneArtifacts(alertQueue.shift());
+            activeAlertDbId = Number(current.db_id || 0) || 0;
+            activeAlertStableId = String(current.alert_uid || current.id || "").trim();
+
+            if (activeAlertStableId) {
+                markWidgetAlertAsSeen(activeAlertStableId);
+            }
+
+            if (!isExplicitlyApprovedForLiveStream(current)) {
+                activeAlertDbId = 0;
+                activeAlertStableId = "";
+                isShowingAlert = false;
+                processNextAlert();
+                return;
+            }
+
+            const widgetView = document.getElementById("widget-view");
+            const card = document.getElementById("live-alert-card");
+            const localVideo = document.getElementById("alert-local-video");
+            const ytFrame = document.getElementById("alert-youtube-frame");
+            const scrim = document.getElementById("alert-video-scrim");
+            const nameEl = document.getElementById("alert-donor-name");
+            const amountEl = document.getElementById("alert-amount");
+            const msgEl = document.getElementById("alert-message");
+
+            if (widgetView) widgetView.classList.remove("hidden");
+            if (nameEl) nameEl.textContent = current.donor_name || "داعم";
+            if (amountEl) amountEl.textContent = current.amount || "10";
+            if (msgEl) msgEl.textContent = sanitizeAlertMessageForBroadcast(current.message);
+
+            if (localVideo) { localVideo.classList.add("hidden"); try { localVideo.pause(); } catch (e) {} }
+            if (ytFrame) { ytFrame.removeAttribute("src"); ytFrame.classList.add("hidden"); }
+            if (scrim) scrim.classList.add("hidden");
+            if (card) card.classList.remove("hidden");
+
+            const ytId = extractYoutubeVideoId(current.youtube_video_id || activeYoutubeVideoId || "");
+            const localUrl = (current.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL).trim();
+
+            window.__alertHideTimer = setTimeout(() => finishCurrentAlert(), ALERT_MAX_DURATION_MS);
+
+            if (ytId && ytFrame) {
+                if (scrim) scrim.classList.remove("hidden");
+                ytFrame.src = buildYoutubeEmbedUrl(ytId);
+                ytFrame.classList.remove("hidden");
+                window.__alertHideTimer = setTimeout(() => finishCurrentAlert(), 25000);
+                return;
+            }
+
+            if (localUrl && localVideo) {
+                if (scrim) scrim.classList.remove("hidden");
+                const playedFull = await playLocalVideoFull(localVideo, localUrl);
+                if (playedFull) finishCurrentAlert();
+                else window.__alertHideTimer = setTimeout(() => finishCurrentAlert(), 8000);
+            } else {
+                window.__alertHideTimer = setTimeout(() => finishCurrentAlert(), 8000);
+            }
+        }
+
+        async function pollApprovedLiveAlertsForWidget() {
+            if (!isWidgetMode() || !isApiConfigured()) return;
+            flushAlertAcknowledgements();
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/alerts/pending-dispatch?_t=${Date.now()}`, { cache: "no-store" });
+                if (!res.ok) return;
+                const data = await res.json();
+                const alerts = Array.isArray(data.items) ? data.items : (data.alert ? [data.alert] : []);
+
+                alerts.forEach((alert) => {
+                    if (!alert || alert.review_status === "rejected") return;
+                    const stableId = String(alert.alert_uid || alert.id || "").trim();
+                    if (!stableId || seenWidgetAlertIds.has(stableId)) return;
+
+                    enqueueAlert(stripDonorPhoneArtifacts({
+                        id: stableId,
+                        alert_uid: stableId,
+                        db_id: Number(alert.id) || 0,
+                        manual_approval_token: `server-approved-${stableId}`,
+                        streamer_username: CORRECT_STREAMER_USER,
+                        donor_name: alert.donor_name,
+                        amount: alert.amount,
+                        message: sanitizeAlertMessageForBroadcast(alert.message),
+                        network: alert.network,
+                        video_url: activeLocalVideoUrl,
+                        youtube_video_id: activeYoutubeVideoId,
+                        created_at: alert.created_at,
+                        review_status: "approved"
+                    }));
+                });
+            } catch (e) {}
+        }
+
+        function initRealtimeSync() {
+            try {
+                broadcastChannel = new BroadcastChannel("cgtevil_live_alerts_channel");
+                broadcastChannel.onmessage = (event) => {
+                    if (!event || !event.data) return;
+                    if (event.data.type === "DONATIONS_UPDATED" && event.data.payload && Array.isArray(event.data.payload.items)) {
+                        if (event.data.payload.forceTopRefresh) lastRenderedTopSignature = "";
+                        syncDonationsState(event.data.payload.items);
+                    } else if (event.data.type === "LIVE_ALERT_DISPATCH" && event.data.payload && isWidgetMode()) {
+                        enqueueAlert(event.data.payload);
+                    }
+                };
+            } catch (e) {}
+
+            if (isWidgetMode()) {
+                loadSeenWidgetAlerts();
+                purgeAllStoredWidgetAlerts();
+                preloadLocalVideo(activeLocalVideoUrl);
+                pollApprovedLiveAlertsForWidget();
+                clearInterval(window.__widgetApprovalPollInterval);
+                window.__widgetApprovalPollInterval = setInterval(pollApprovedLiveAlertsForWidget, 2500);
+            }
+
+            if (isTopWidgetMode()) {
+                fetchDonationsFromDb(true);
+                clearInterval(window.__topWidgetSyncInterval);
+                window.__topWidgetSyncInterval = setInterval(() => fetchDonationsFromDb(true), 4000);
+            }
+        }
+
+        function activateTopWidgetView() {
+            document.body.classList.remove("widget-mode");
+            document.body.classList.add("top-widget-mode");
+            document.getElementById("main-app-view").classList.add("hidden");
+            document.getElementById("widget-view").classList.add("hidden");
+            document.getElementById("top-widget-view").classList.remove("hidden");
+            lastRenderedTopSignature = "";
+            renderTopSupporters(getLocalDonations());
+            fetchDonationsFromDb(true);
+        }
+
+        function runSafeUiAction(fnName, args = [], buttonEl = null) {
+            const fn = typeof window[fnName] === "function" ? window[fnName] : null;
+            if (!fn) {
+                showToast("⚠️ الإجراء غير متاح حالياً؛ أعد تحميل الصفحة");
+                return;
+            }
+            if (buttonEl && buttonEl.dataset && buttonEl.dataset.uiBusy === "1") {
+                return;
+            }
+            if (buttonEl && buttonEl.dataset) {
+                buttonEl.dataset.uiBusy = "1";
+            }
+            try {
+                const result = fn.apply(window, args);
+                if (result && typeof result.finally === "function") {
+                    return result.finally(() => {
+                        if (buttonEl && buttonEl.dataset) {
+                            delete buttonEl.dataset.uiBusy;
+                        }
+                    });
+                }
+            } catch (err) {
+                try { console.error("UI action error:", fnName, err); } catch (e) {}
+                showToast("⚠️ حدث خطأ أثناء تنفيذ الأمر؛ حاول مرة أخرى");
+            }
+            if (buttonEl && buttonEl.dataset) {
+                delete buttonEl.dataset.uiBusy;
+            }
+        }
+
+        function bindButtonResilienceGuards() {
+            document.querySelectorAll("button:not([type])").forEach((btn) => {
+                btn.setAttribute("type", "button");
+            });
+
+            const backdropClosers = [
+                { modalId: "login-modal", closeFn: () => closeLoginModal() },
+                { modalId: "transfer-modal", closeFn: () => closeTransferModal() },
+                { modalId: "streamer-panel-modal", closeFn: () => toggleStreamerPanel(false) }
+            ];
+            backdropClosers.forEach(({ modalId, closeFn }) => {
+                const modalEl = document.getElementById(modalId);
+                if (!modalEl || modalEl.dataset.backdropBound === "1") return;
+                modalEl.dataset.backdropBound = "1";
+                modalEl.addEventListener("click", (event) => {
+                    if (event.target === modalEl) {
+                        closeFn();
+                    }
+                });
+            });
+
+            if (!window.__buttonResilienceDelegated) {
+                window.__buttonResilienceDelegated = true;
+                document.addEventListener("click", (event) => {
+                    const btn = event.target && event.target.closest ? event.target.closest("button") : null;
+                    if (!btn) return;
+                    if (btn.disabled || btn.getAttribute("aria-disabled") === "true") {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        return;
+                    }
+                    if (btn.dataset && btn.dataset.uiBusy === "1") {
+                        clearTimeout(btn.__busySafetyTimer);
+                        btn.__busySafetyTimer = setTimeout(() => {
+                            if (btn.dataset) delete btn.dataset.uiBusy;
+                        }, 8000);
+                    }
+                }, true);
+            }
+        }
+
+        function exposeGlobalButtonHandlers() {
+            const handlers = {
+                toggleStreamerSoundAlert,
+                openLoginModal,
+                closeLoginModal,
+                submitStreamerLogin,
+                toggleStreamerPanel,
+                logoutStreamer,
+                selectNetwork,
+                setPresetAmount,
+                syncPresetHighlights,
+                openTransferModal,
+                closeTransferModal,
+                copyUssdCode,
+                confirmAndDispatchSupport,
+                playStreamerNotificationChime,
+                clearOldSupporters,
+                refreshAndPurgeOldDonations,
+                clearAllApprovedSupporters,
+                deleteSingleDonation,
+                reviewDonation,
+                applyYoutubeAlertVideo,
+                clearYoutubeAlertVideo,
+                copyWidgetUrl,
+                copyRoleLink,
+                renewTopSupportersInSupportPage
+            };
+            Object.keys(handlers).forEach((name) => {
+                if (typeof handlers[name] === "function") {
+                    window[name] = handlers[name];
+                }
+            });
+        }
+
+        function initApp() {
+            getOrCreateDeviceId();
+            loadSavedYoutubeSettings();
+
+            const params = getCombinedUrlParams();
+            const urlYt = extractYoutubeVideoId(params.get("yt") || params.get("youtube_url") || params.get("v") || "");
+            if (urlYt) {
+                activeYoutubeVideoId = urlYt;
+                safeStorageSet(YOUTUBE_VIDEO_STORAGE_KEY, activeYoutubeVideoId);
+            }
+
+            exposeGlobalButtonHandlers();
+            bindButtonResilienceGuards();
+            initRealtimeSync();
+
+            if (isTopWidgetMode()) {
+                activateTopWidgetView();
+            } else if (isWidgetMode()) {
+                loadSeenWidgetAlerts();
+                sessionStorage.removeItem(WIDGET_CURSOR_STORAGE_KEY);
+                purgeAllStoredWidgetAlerts();
+                document.body.classList.add("widget-mode");
+                document.getElementById("main-app-view").classList.add("hidden");
+                document.getElementById("top-widget-view").classList.add("hidden");
+                document.getElementById("widget-view").classList.remove("hidden");
+                preloadLocalVideo(activeLocalVideoUrl);
+                pollApprovedLiveAlertsForWidget();
+            } else {
+                updateAuthUI();
+                updateNetworkAmountUI();
+                updateYoutubeVideoStatusUI();
+                wasCooldownActive = getRemainingCooldownMs() > 0;
+                updateTransferCooldownUI();
+                clearInterval(window.__cooldownInterval);
+                window.__cooldownInterval = setInterval(updateTransferCooldownUI, 1000);
+                fetchDonationsFromDb();
+                syncStreamerPanelInputs();
+                startStreamerBackgroundPolling();
+                document.addEventListener("pointerdown", () => {
+                    if (isStreamerLinkRole() && isStreamerAuthenticated() && isStreamerSoundEnabled()) {
+                        ensureStreamerAudioContext();
+                    }
+                }, { once: true });
+                if (getAccessRole() === "streamer" && !isStreamerAuthenticated()) {
+                    openLoginModal();
+                }
+            }
+        }
+
+        window.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape") return;
+            const panel = document.getElementById("streamer-panel-modal");
+            const loginModal = document.getElementById("login-modal");
+            const transferModal = document.getElementById("transfer-modal");
+            if (panel && !panel.classList.contains("hidden")) {
+                toggleStreamerPanel(false);
+            } else if (loginModal && !loginModal.classList.contains("hidden")) {
+                closeLoginModal();
+            } else if (transferModal && !transferModal.classList.contains("hidden")) {
+                closeTransferModal();
+            }
+        });
+        if (document.readyState === "loading") {
+            window.addEventListener("DOMContentLoaded", initApp);
+        } else {
+            initApp();
+        }
+        window.addEventListener("hashchange", () => {
+            if (isTopWidgetMode()) {
+                activateTopWidgetView();
+            } else if (isWidgetMode()) {
+                loadSeenWidgetAlerts();
+                sessionStorage.removeItem(WIDGET_CURSOR_STORAGE_KEY);
+                purgeAllStoredWidgetAlerts();
+                document.body.classList.remove("top-widget-mode");
+                document.body.classList.add("widget-mode");
+                document.getElementById("main-app-view").classList.add("hidden");
+                document.getElementById("top-widget-view").classList.add("hidden");
+                document.getElementById("widget-view").classList.remove("hidden");
+                preloadLocalVideo(activeLocalVideoUrl);
+                pollApprovedLiveAlertsForWidget();
+            }
+        });
+    </script>
 </body>
 </html>
