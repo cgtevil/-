@@ -1650,8 +1650,10 @@
 
         function getStreamerToken() {
             try {
-                const token = sessionStorage.getItem(STREAMER_TOKEN_STORAGE_KEY);
-                return token && token.trim() ? token.trim() : "";
+                const localToken = localStorage.getItem(STREAMER_TOKEN_STORAGE_KEY);
+                if (localToken && localToken.trim()) return localToken.trim();
+                const sessionToken = sessionStorage.getItem(STREAMER_TOKEN_STORAGE_KEY);
+                return sessionToken && sessionToken.trim() ? sessionToken.trim() : "";
             } catch (e) {
                 return "";
             }
@@ -1681,6 +1683,7 @@
         }
 
         function logoutStreamer() {
+            try { localStorage.removeItem(STREAMER_TOKEN_STORAGE_KEY); } catch (e) {}
             try { sessionStorage.removeItem(STREAMER_TOKEN_STORAGE_KEY); } catch (e) {}
             try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) {}
             try { sessionStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) {}
@@ -1769,9 +1772,9 @@
                     return;
                 }
 
-                try { sessionStorage.setItem(STREAMER_TOKEN_STORAGE_KEY, data.token); }
+                try { localStorage.setItem(STREAMER_TOKEN_STORAGE_KEY, data.token); }
                 catch (e) {
-                    setLoginError("المتصفح يمنع حفظ جلسة الدخول. اسمح بملفات الجلسة ثم أعد المحاولة.", false, false);
+                    setLoginError("المتصفح يمنع حفظ بيانات الجلسة. اسمح بالتخزين المحلي ثم أعد المحاولة.", false, false);
                     return;
                 }
                 clearLoginError();
