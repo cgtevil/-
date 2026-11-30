@@ -361,7 +361,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                     <div>
                         <span class="text-xs font-black text-cyan-300">📺 ربط التحكم بالصوت والدعم التجريبي مع رابط بث تيك توك</span>
-                        <p class="text-[11px] text-slate-400">الرابط نظيف تماماً بدون إضافة إعدادات الصوت أو التجربة داخله، ومرتبط مباشرة بمشغّل البث.</p>
+                        <p class="text-[11px] text-slate-400">الرابط نظيف تماماً بدون إضافة إعدادات الصوت أو التجربة داخله، ومرتبط مباشرة بمشغّل البث عبر الخادم.</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <input id="widget-url-input" type="text" readonly class="hidden">
@@ -383,7 +383,7 @@
                             </button>
                         </div>
                         <p class="text-[11px] text-slate-400 leading-relaxed">
-                            تحكم في مستوى صوت التنبيهات والفيديو المربوط برابط البث المباشر.
+                            تحكم في مستوى صوت التنبيهات والفيديو المربوط برابط البث المباشر عبر الخادم.
                         </p>
                         <div class="flex items-center gap-2 pt-1">
                             <span class="text-[11px] font-bold text-slate-300">المستوى:</span>
@@ -395,7 +395,7 @@
                     <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-amber-400/30 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-black text-amber-300">🧪 إرسال دعم تجريبي</span>
-                            <button type="button" onclick="sendTestDonationAlert()" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] cursor-pointer transition">
+                            <button id="btn-send-test-alert" type="button" onclick="sendTestDonationAlert()" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] cursor-pointer transition">
                                 🚀 إرسال تجريبي
                             </button>
                         </div>
@@ -574,6 +574,40 @@
         const WIDGET_MUTED_STORAGE_KEY = "cgtevil_widget_muted";
         let widgetVolumeLevel = 1.0;
         let isWidgetMuted = false;
+        let isSendingTestAlert = false;
+
+        function normalizeAudioPayload(rawAudio) {
+            if (!rawAudio || typeof rawAudio !== "object") return null;
+            const hasMuted = typeof rawAudio.muted === "boolean" || typeof rawAudio.muted === "number";
+            const rawVolNum = Number(rawAudio.volume);
+            const hasVolume = Number.isFinite(rawVolNum);
+            if (!hasMuted && !hasVolume) return null;
+
+            const muted = typeof rawAudio.muted === "boolean"
+                ? rawAudio.muted
+                : (typeof rawAudio.muted === "number" ? rawAudio.muted === 1 : isWidgetMuted);
+
+            let volume = widgetVolumeLevel;
+            if (hasVolume) {
+                volume = rawVolNum > 1 ? Math.max(0, Math.min(1, rawVolNum / 100)) : Math.max(0, Math.min(1, rawVolNum));
+            }
+            return { muted, volume };
+        }
+
+        function applyNormalizedAudioState(audioState, persistLocal = true) {
+            if (!audioState) return;
+            isWidgetMuted = Boolean(audioState.muted);
+            widgetVolumeLevel = Math.max(0, Math.min(1, Number(audioState.volume)));
+            if (!Number.isFinite(widgetVolumeLevel)) widgetVolumeLevel = 1.0;
+
+            if (persistLocal) {
+                const pct = Math.round(widgetVolumeLevel * 100);
+                safeStorageSet(WIDGET_VOLUME_STORAGE_KEY, String(pct));
+                safeStorageSet(WIDGET_MUTED_STORAGE_KEY, isWidgetMuted ? "1" : "0");
+            }
+            applyWidgetAudioToMedia(false);
+            updateWidgetAudioControlUI();
+        }
 
         function loadWidgetAudioSettings() {
             const rawVol = Number(safeStorageGet(WIDGET_VOLUME_STORAGE_KEY));
@@ -583,27 +617,76 @@
                 widgetVolumeLevel = 1.0;
             }
             isWidgetMuted = safeStorageGet(WIDGET_MUTED_STORAGE_KEY) === "1";
-            applyWidgetAudioToMedia();
+            applyWidgetAudioToMedia(false);
             updateWidgetAudioControlUI();
         }
 
-        function applyWidgetAudioToMedia() {
+        async function syncWidgetAudioSettingsToServer() {
+            if (!isApiConfigured()) return false;
+            const pct = Math.round(Math.max(0, Math.min(1, widgetVolumeLevel)) * 100);
+            const payload = {
+                streamer_username: CORRECT_STREAMER_USER,
+                muted: Boolean(isWidgetMuted),
+                volume: pct
+            };
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/widget/audio`, {
+                    method: "POST",
+                    headers: streamerApiHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) return false;
+                const data = await res.json().catch(() => ({}));
+                const serverAudio = normalizeAudioPayload(data.audio || data.audio_settings || data);
+                if (serverAudio) {
+                    applyNormalizedAudioState(serverAudio, true);
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function fetchWidgetAudioSettingsFromServer() {
+            if (!isApiConfigured()) return null;
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/widget/audio?streamer=${encodeURIComponent(CORRECT_STREAMER_USER)}&_t=${Date.now()}`, {
+                    cache: "no-store"
+                });
+                if (!res.ok) return null;
+                const data = await res.json().catch(() => ({}));
+                const normalized = normalizeAudioPayload(data.audio || data.audio_settings || data);
+                if (normalized) {
+                    applyNormalizedAudioState(normalized, true);
+                }
+                return normalized;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function applyWidgetAudioToMedia(broadcastChange = false) {
             const localVideo = document.getElementById("alert-local-video");
             if (localVideo) {
                 localVideo.muted = Boolean(isWidgetMuted);
                 localVideo.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
-            }
-            try {
-                if (broadcastChannel) {
-                    broadcastChannel.postMessage({
-                        type: "WIDGET_AUDIO_UPDATED",
-                        payload: {
-                            muted: Boolean(isWidgetMuted),
-                            volume: Math.max(0, Math.min(1, widgetVolumeLevel))
-                        }
-                    });
+                if (!isWidgetMuted && localVideo.paused && !localVideo.classList.contains("hidden")) {
+                    localVideo.play().catch(() => {});
                 }
-            } catch (e) {}
+            }
+            if (broadcastChange) {
+                try {
+                    if (broadcastChannel) {
+                        broadcastChannel.postMessage({
+                            type: "WIDGET_AUDIO_UPDATED",
+                            payload: {
+                                muted: Boolean(isWidgetMuted),
+                                volume: Math.max(0, Math.min(1, widgetVolumeLevel))
+                            }
+                        });
+                    }
+                } catch (e) {}
+            }
         }
 
         function updateWidgetAudioControlUI() {
@@ -629,16 +712,18 @@
             }
         }
 
-        function toggleWidgetAudioMute() {
+        async function toggleWidgetAudioMute() {
             isWidgetMuted = !isWidgetMuted;
             if (!isWidgetMuted && widgetVolumeLevel <= 0) {
                 widgetVolumeLevel = 0.8;
-                safeStorageSet(WIDGET_VOLUME_STORAGE_KEY, "80");
             }
+            const pct = Math.round(widgetVolumeLevel * 100);
+            safeStorageSet(WIDGET_VOLUME_STORAGE_KEY, String(pct));
             safeStorageSet(WIDGET_MUTED_STORAGE_KEY, isWidgetMuted ? "1" : "0");
-            applyWidgetAudioToMedia();
+            applyWidgetAudioToMedia(true);
             updateWidgetAudioControlUI();
-            showToast(isWidgetMuted ? "🔇 تم كتم صوت التنبيهات" : "🔊 تم تفعيل صوت التنبيهات");
+            await syncWidgetAudioSettingsToServer();
+            showToast(isWidgetMuted ? "🔇 تم كتم صوت التنبيهات على الخادم" : "🔊 تم تفعيل صوت التنبيهات على الخادم");
         }
 
         function setWidgetVolumeFromSlider(rawVal) {
@@ -649,8 +734,12 @@
                 safeStorageSet(WIDGET_MUTED_STORAGE_KEY, "0");
             }
             safeStorageSet(WIDGET_VOLUME_STORAGE_KEY, String(pct));
-            applyWidgetAudioToMedia();
+            applyWidgetAudioToMedia(true);
             updateWidgetAudioControlUI();
+            clearTimeout(window.__widgetVolumeServerTimer);
+            window.__widgetVolumeServerTimer = setTimeout(() => {
+                syncWidgetAudioSettingsToServer();
+            }, 180);
         }
 
         function toggleWidgetControlsCollapse() {
@@ -662,7 +751,17 @@
             btn.textContent = willCollapse ? "توسيع" : "تصغير";
         }
 
-        function sendTestDonationAlert() {
+        async function sendTestDonationAlert() {
+            if (isSendingTestAlert) return;
+            isSendingTestAlert = true;
+
+            const btn = document.getElementById("btn-send-test-alert");
+            const originalText = btn ? btn.textContent : "🚀 إرسال تجريبي";
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = "⏳ جارٍ الإرسال...";
+            }
+
             const donorInput = document.getElementById("test-alert-donor");
             const amountInput = document.getElementById("test-alert-amount");
             const msgInput = document.getElementById("test-alert-message");
@@ -672,6 +771,11 @@
             const amount = Number.isFinite(parsedAmt) && parsedAmt > 0 ? Math.round(parsedAmt) : 25;
             const message = (msgInput?.value || "").trim() || "اختبار تنبيه دعم مباشر على تيك توك!";
             const testId = "test_alert_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
+
+            const audioSnapshot = {
+                muted: Boolean(isWidgetMuted),
+                volume: Math.max(0, Math.min(1, widgetVolumeLevel))
+            };
 
             const testPayload = stripDonorPhoneArtifacts({
                 id: testId,
@@ -686,12 +790,31 @@
                 network: "libyana",
                 video_url: activeLocalVideoUrl,
                 youtube_video_id: activeYoutubeVideoId,
-                audio_settings: {
-                    muted: Boolean(isWidgetMuted),
-                    volume: Math.max(0, Math.min(1, widgetVolumeLevel))
-                },
+                audio_settings: audioSnapshot,
+                muted: audioSnapshot.muted,
+                volume: audioSnapshot.volume,
                 created_at: new Date().toISOString()
             });
+
+            let deliveredViaServer = false;
+            if (isApiConfigured()) {
+                try {
+                    await syncWidgetAudioSettingsToServer();
+                    const res = await fetch(`${API_BASE_URL}/api/alerts/test`, {
+                        method: "POST",
+                        headers: streamerApiHeaders(),
+                        body: JSON.stringify(testPayload)
+                    });
+                    if (res.ok) {
+                        const data = await res.json().catch(() => ({}));
+                        if (!data || data.ok !== false) {
+                            deliveredViaServer = true;
+                        }
+                    }
+                } catch (e) {
+                    deliveredViaServer = false;
+                }
+            }
 
             if (isWidgetMode()) {
                 enqueueAlert(testPayload);
@@ -706,7 +829,17 @@
                 }
             } catch (e) {}
 
-            showToast(`🧪 تم إرسال دعم تجريبي مرتبط برابط البث: ${donorName} (${amount} د.ل)`);
+            if (deliveredViaServer) {
+                showToast(`🧪 تم إرسال الدعم التجريبي عبر الخادم لرابط البث: ${donorName} (${amount} د.ل)`);
+            } else {
+                showToast(`🧪 تم إرسال الدعم التجريبي محلياً (${donorName} - ${amount} د.ل)`);
+            }
+
+            isSendingTestAlert = false;
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
         }
 
         function loadSeenWidgetAlerts() {
@@ -1650,6 +1783,7 @@
                 }
                 closeLoginModal();
                 updateAuthUI();
+                await fetchWidgetAudioSettingsFromServer();
                 await fetchDonationsFromDb(true);
                 startStreamerBackgroundPolling();
                 showToast("✅ تم تسجيل الدخول والتحقق من الخادم");
@@ -1671,6 +1805,8 @@
                 syncStreamerPanelInputs();
                 updateYoutubeVideoStatusUI();
                 updateStreamerSoundUI();
+                updateWidgetAudioControlUI();
+                fetchWidgetAudioSettingsFromServer();
                 panel.classList.remove("hidden");
                 bindButtonResilienceGuards();
                 fetchDonationsFromDb();
@@ -2387,7 +2523,10 @@
                 if (normalizedAction === "approve" && broadcastChannel) {
                     broadcastChannel.postMessage({
                         type: "LIVE_ALERT_DISPATCH",
-                        payload: stripDonorPhoneArtifacts(Object.assign({}, serverItem, { alert_notified: 0 }))
+                        payload: stripDonorPhoneArtifacts(Object.assign({}, serverItem, {
+                            alert_notified: 0,
+                            audio_settings: { muted: Boolean(isWidgetMuted), volume: Math.max(0, Math.min(1, widgetVolumeLevel)) }
+                        }))
                     });
                 }
                 showToast(normalizedAction === "approve"
@@ -2493,6 +2632,12 @@
         function enqueueAlert(item) {
             if (!isWidgetMode()) return;
             if (!item || !isExplicitlyApprovedForLiveStream(item)) return;
+
+            const itemAudio = normalizeAudioPayload(item.audio_settings || item);
+            if (itemAudio) {
+                applyNormalizedAudioState(itemAudio, true);
+            }
+
             const cleanItem = stripDonorPhoneArtifacts(item);
             const stableId = String(cleanItem.alert_uid || cleanItem.id || "").trim();
             if (stableId && seenWidgetAlertIds.has(stableId)) return;
@@ -2506,8 +2651,11 @@
             if (!videoEl || !videoUrl) return false;
             videoEl.src = videoUrl;
             videoEl.currentTime = 0;
-            videoEl.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
-            videoEl.muted = Boolean(isWidgetMuted);
+
+            const targetVol = Math.max(0, Math.min(1, widgetVolumeLevel));
+            const targetMuted = Boolean(isWidgetMuted);
+            videoEl.volume = targetVol;
+            videoEl.muted = targetMuted;
             videoEl.classList.remove("hidden");
 
             return new Promise((resolve) => {
@@ -2522,10 +2670,17 @@
                 videoEl.onended = () => done(true);
                 videoEl.onerror = () => done(false);
 
-                videoEl.play().catch(async () => {
+                videoEl.play().then(() => {
+                    videoEl.muted = Boolean(isWidgetMuted);
+                    videoEl.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
+                }).catch(async () => {
                     videoEl.muted = true;
                     try {
                         await videoEl.play();
+                        if (!isWidgetMuted && widgetVolumeLevel > 0) {
+                            videoEl.muted = false;
+                            videoEl.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
+                        }
                     } catch (mutedErr) {
                         done(false);
                     }
@@ -2554,6 +2709,13 @@
                 isShowingAlert = false;
                 processNextAlert();
                 return;
+            }
+
+            const currentAudio = normalizeAudioPayload(current.audio_settings || current);
+            if (currentAudio) {
+                applyNormalizedAudioState(currentAudio, true);
+            } else {
+                await fetchWidgetAudioSettingsFromServer();
             }
 
             const widgetView = document.getElementById("widget-view");
@@ -2605,6 +2767,12 @@
                 const res = await fetch(`${API_BASE_URL}/api/alerts/pending-dispatch?_t=${Date.now()}`, { cache: "no-store" });
                 if (!res.ok) return;
                 const data = await res.json();
+
+                const serverAudio = normalizeAudioPayload(data.audio || data.audio_settings);
+                if (serverAudio) {
+                    applyNormalizedAudioState(serverAudio, true);
+                }
+
                 const alerts = Array.isArray(data.items) ? data.items : (data.alert ? [data.alert] : []);
 
                 alerts.forEach((alert) => {
@@ -2612,18 +2780,27 @@
                     const stableId = String(alert.alert_uid || alert.id || "").trim();
                     if (!stableId || seenWidgetAlertIds.has(stableId)) return;
 
+                    const alertAudio = normalizeAudioPayload(alert.audio_settings || alert) || serverAudio || {
+                        muted: Boolean(isWidgetMuted),
+                        volume: Math.max(0, Math.min(1, widgetVolumeLevel))
+                    };
+
                     enqueueAlert(stripDonorPhoneArtifacts({
                         id: stableId,
                         alert_uid: stableId,
                         db_id: Number(alert.id) || 0,
+                        is_manual_test: Boolean(alert.is_manual_test),
                         manual_approval_token: `server-approved-${stableId}`,
                         streamer_username: CORRECT_STREAMER_USER,
                         donor_name: alert.donor_name,
                         amount: alert.amount,
                         message: sanitizeAlertMessageForBroadcast(alert.message),
                         network: alert.network,
-                        video_url: activeLocalVideoUrl,
-                        youtube_video_id: activeYoutubeVideoId,
+                        video_url: alert.video_url || activeLocalVideoUrl,
+                        youtube_video_id: alert.youtube_video_id || activeYoutubeVideoId,
+                        audio_settings: alertAudio,
+                        muted: alertAudio.muted,
+                        volume: alertAudio.volume,
                         created_at: alert.created_at,
                         review_status: "approved"
                     }));
@@ -2640,26 +2817,16 @@
                         if (event.data.payload.forceTopRefresh) lastRenderedTopSignature = "";
                         syncDonationsState(event.data.payload.items);
                     } else if (event.data.type === "LIVE_ALERT_DISPATCH" && event.data.payload && isWidgetMode()) {
-                        if (event.data.payload.audio_settings) {
-                            if (typeof event.data.payload.audio_settings.muted === "boolean") {
-                                isWidgetMuted = event.data.payload.audio_settings.muted;
-                            }
-                            if (typeof event.data.payload.audio_settings.volume === "number") {
-                                widgetVolumeLevel = Math.max(0, Math.min(1, event.data.payload.audio_settings.volume));
-                            }
-                            applyWidgetAudioToMedia();
-                            updateWidgetAudioControlUI();
+                        const incomingAudio = normalizeAudioPayload(event.data.payload.audio_settings || event.data.payload);
+                        if (incomingAudio) {
+                            applyNormalizedAudioState(incomingAudio, true);
                         }
                         enqueueAlert(event.data.payload);
                     } else if (event.data.type === "WIDGET_AUDIO_UPDATED" && event.data.payload) {
-                        if (typeof event.data.payload.muted === "boolean") {
-                            isWidgetMuted = event.data.payload.muted;
+                        const updatedAudio = normalizeAudioPayload(event.data.payload);
+                        if (updatedAudio) {
+                            applyNormalizedAudioState(updatedAudio, true);
                         }
-                        if (typeof event.data.payload.volume === "number") {
-                            widgetVolumeLevel = Math.max(0, Math.min(1, event.data.payload.volume));
-                        }
-                        applyWidgetAudioToMedia();
-                        updateWidgetAudioControlUI();
                     }
                 };
             } catch (e) {}
@@ -2668,7 +2835,9 @@
                 loadSeenWidgetAlerts();
                 purgeAllStoredWidgetAlerts();
                 preloadLocalVideo(activeLocalVideoUrl);
-                pollApprovedLiveAlertsForWidget();
+                fetchWidgetAudioSettingsFromServer().finally(() => {
+                    pollApprovedLiveAlertsForWidget();
+                });
                 clearInterval(window.__widgetApprovalPollInterval);
                 window.__widgetApprovalPollInterval = setInterval(pollApprovedLiveAlertsForWidget, 2500);
             }
@@ -2827,9 +2996,12 @@
                 document.getElementById("top-widget-view").classList.add("hidden");
                 document.getElementById("widget-view").classList.remove("hidden");
                 preloadLocalVideo(activeLocalVideoUrl);
-                pollApprovedLiveAlertsForWidget();
+                fetchWidgetAudioSettingsFromServer().finally(() => {
+                    pollApprovedLiveAlertsForWidget();
+                });
             } else {
                 loadWidgetAudioSettings();
+                fetchWidgetAudioSettingsFromServer();
                 updateAuthUI();
                 updateNetworkAmountUI();
                 updateYoutubeVideoStatusUI();
@@ -2843,6 +3015,12 @@
                 document.addEventListener("pointerdown", () => {
                     if (isStreamerLinkRole() && isStreamerAuthenticated() && isStreamerSoundEnabled()) {
                         ensureStreamerAudioContext();
+                    }
+                    const localVideo = document.getElementById("alert-local-video");
+                    if (localVideo && !localVideo.classList.contains("hidden") && !isWidgetMuted) {
+                        localVideo.muted = false;
+                        localVideo.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
+                        localVideo.play().catch(() => {});
                     }
                 }, { once: true });
                 if (getAccessRole() === "streamer" && !isStreamerAuthenticated()) {
@@ -2882,7 +3060,9 @@
                 document.getElementById("top-widget-view").classList.add("hidden");
                 document.getElementById("widget-view").classList.remove("hidden");
                 preloadLocalVideo(activeLocalVideoUrl);
-                pollApprovedLiveAlertsForWidget();
+                fetchWidgetAudioSettingsFromServer().finally(() => {
+                    pollApprovedLiveAlertsForWidget();
+                });
             }
         });
     </script>
