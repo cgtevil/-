@@ -5,6 +5,8 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 var DEFAULT_USER = "cgt_evil";
 var DEFAULT_PASS = "cgt_evil01";
 var DEFAULT_SECRET = "cgtevil-worker-secret-2026";
+var TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+
 var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -12,6 +14,7 @@ var CORS_HEADERS = {
   "Access-Control-Max-Age": "86400",
   "Cache-Control": "no-store"
 };
+
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -22,6 +25,7 @@ function jsonResponse(data, status = 200) {
   });
 }
 __name(jsonResponse, "jsonResponse");
+
 function toBase64Url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
   let binary = "";
@@ -31,12 +35,14 @@ function toBase64Url(input) {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 __name(toBase64Url, "toBase64Url");
+
 function fromBase64UrlToJson(b64Url) {
   const normalized = b64Url.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
   return JSON.parse(atob(padded));
 }
 __name(fromBase64UrlToJson, "fromBase64UrlToJson");
+
 async function signToken(payloadObj, secret) {
   const headerB64 = toBase64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payloadB64 = toBase64Url(JSON.stringify(payloadObj));
@@ -53,6 +59,7 @@ async function signToken(payloadObj, secret) {
   return `${data}.${sigB64}`;
 }
 __name(signToken, "signToken");
+
 async function verifyToken(token, secret, expectedSub = DEFAULT_USER) {
   try {
     if (!token || typeof token !== "string") return null;
@@ -90,15 +97,22 @@ async function verifyToken(token, secret, expectedSub = DEFAULT_USER) {
   }
 }
 __name(verifyToken, "verifyToken");
-async function isAuthorizedStreamer(request, env) {
+
+async function getVerifiedStreamerPayload(request, env) {
   const authHeader = request.headers.get("Authorization") || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   const secret = env.JWT_SECRET || DEFAULT_SECRET;
   const expectedUser = String(env.STREAMER_USER || DEFAULT_USER).trim();
-  const payload = await verifyToken(token, secret, expectedUser);
+  return await verifyToken(token, secret, expectedUser);
+}
+__name(getVerifiedStreamerPayload, "getVerifiedStreamerPayload");
+
+async function isAuthorizedStreamer(request, env) {
+  const payload = await getVerifiedStreamerPayload(request, env);
   return Boolean(payload);
 }
 __name(isAuthorizedStreamer, "isAuthorizedStreamer");
+
 async function ensureSchema(db) {
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS donations (
@@ -142,6 +156,7 @@ async function ensureSchema(db) {
   `).run();
 }
 __name(ensureSchema, "ensureSchema");
+
 function normalizeAudioSettings(raw) {
   if (!raw || typeof raw !== "object") {
     return { muted: false, volume: 100 };
@@ -161,6 +176,7 @@ function normalizeAudioSettings(raw) {
   return { muted, volume };
 }
 __name(normalizeAudioSettings, "normalizeAudioSettings");
+
 async function getAudioSettingsForStreamer(db, streamerUsername) {
   const row = await db.prepare(
     `SELECT muted, volume FROM widget_audio_settings WHERE streamer_username = ? LIMIT 1`
@@ -174,6 +190,7 @@ async function getAudioSettingsForStreamer(db, streamerUsername) {
   };
 }
 __name(getAudioSettingsForStreamer, "getAudioSettingsForStreamer");
+
 async function saveAudioSettingsForStreamer(db, streamerUsername, audioObj) {
   const normalized = normalizeAudioSettings(audioObj);
   const nowIso = new Date().toISOString();
@@ -193,6 +210,7 @@ async function saveAudioSettingsForStreamer(db, streamerUsername, audioObj) {
   return normalized;
 }
 __name(saveAudioSettingsForStreamer, "saveAudioSettingsForStreamer");
+
 function mapDonationRow(row, fallbackUser = DEFAULT_USER, audioSettings = null) {
   const isTest = Number(row.is_test) === 1;
   const resolvedAudio = audioSettings ? normalizeAudioSettings(audioSettings) : null;
@@ -227,11 +245,13 @@ function mapDonationRow(row, fallbackUser = DEFAULT_USER, audioSettings = null) 
   };
 }
 __name(mapDonationRow, "mapDonationRow");
+
 function parseIdList(rawArray) {
   if (!Array.isArray(rawArray)) return [];
   return [...new Set(rawArray.map((x) => String(x || "").trim()).filter(Boolean))];
 }
 __name(parseIdList, "parseIdList");
+
 var worker_default = {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -241,6 +261,7 @@ var worker_default = {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method.toUpperCase();
     const expectedUser = String(env.STREAMER_USER || DEFAULT_USER).trim();
+
     try {
       if (path === "/api/auth/login" && method === "POST") {
         const body = await request.json().catch(() => ({}));
@@ -254,18 +275,38 @@ var worker_default = {
           );
         }
         const nowSec = Math.floor(Date.now() / 1e3);
+        const expSec = nowSec + TOKEN_TTL_SECONDS;
         const secret = env.JWT_SECRET || DEFAULT_SECRET;
         const token = await signToken(
           {
             sub: expectedUser,
             role: "streamer",
             iat: nowSec,
-            exp: nowSec + 60 * 60 * 24 * 7
+            exp: expSec
           },
           secret
         );
-        return jsonResponse({ ok: true, token, username: expectedUser });
+        return jsonResponse({
+          ok: true,
+          token,
+          username: expectedUser,
+          expires_at: expSec * 1000
+        });
       }
+
+      if (path === "/api/auth/verify" && method === "GET") {
+        const payload = await getVerifiedStreamerPayload(request, env);
+        if (!payload) {
+          return jsonResponse({ ok: false, authenticated: false }, 401);
+        }
+        return jsonResponse({
+          ok: true,
+          authenticated: true,
+          username: payload.sub,
+          expires_at: Number(payload.exp) * 1000
+        });
+      }
+
       if (path === "/api/health" && method === "GET") {
         return jsonResponse({
           ok: true,
@@ -275,12 +316,14 @@ var worker_default = {
           timestamp: (/* @__PURE__ */ new Date()).toISOString()
         });
       }
+
       if (!env.DB) {
         return jsonResponse(
           { ok: false, error: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A D1 (Binding: DB) \u063A\u064A\u0631 \u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0627\u0644\u0640 Worker" },
           500
         );
       }
+
       await ensureSchema(env.DB);
 
       if (path === "/api/widget/audio" && method === "GET") {
@@ -405,6 +448,7 @@ var worker_default = {
         const videoUrl = String(body.video_url || "").trim().slice(0, 300);
         const youtubeVideoId = String(body.youtube_video_id || "").trim().slice(0, 30);
         const createdAt = body.created_at ? String(body.created_at).slice(0, 40) : (/* @__PURE__ */ new Date()).toISOString();
+
         await env.DB.prepare(`
           INSERT OR IGNORE INTO donations (
             alert_uid, streamer_username, device_id, donor_name, amount, message,
@@ -427,6 +471,7 @@ var worker_default = {
           youtubeVideoId,
           createdAt
         ).run();
+
         const created = await env.DB.prepare(
           `SELECT * FROM donations WHERE alert_uid = ? LIMIT 1`
         ).bind(alertUid).first();
@@ -435,20 +480,24 @@ var worker_default = {
           201
         );
       }
+
       if (path === "/api/donations" && method === "GET") {
         if (!await isAuthorizedStreamer(request, env)) {
           return jsonResponse({ ok: false, error: "\u063A\u064A\u0631 \u0645\u0635\u0631\u062D \u0644\u0643 \u0628\u0627\u0644\u0648\u0635\u0648\u0644" }, 401);
         }
         const statusFilter = String(url.searchParams.get("status") || "").trim().toLowerCase();
         const allowedStatuses = /* @__PURE__ */ new Set(["pending", "approved", "rejected"]);
-        const rows = allowedStatuses.has(statusFilter) ? await env.DB.prepare(
-          `SELECT * FROM donations WHERE COALESCE(is_test, 0) = 0 AND review_status = ? ORDER BY id DESC LIMIT 200`
-        ).bind(statusFilter).all() : await env.DB.prepare(
-          `SELECT * FROM donations WHERE COALESCE(is_test, 0) = 0 ORDER BY id DESC LIMIT 200`
-        ).all();
+        const rows = allowedStatuses.has(statusFilter)
+          ? await env.DB.prepare(
+              `SELECT * FROM donations WHERE streamer_username = ? AND COALESCE(is_test, 0) = 0 AND review_status = ? ORDER BY id DESC LIMIT 200`
+            ).bind(expectedUser, statusFilter).all()
+          : await env.DB.prepare(
+              `SELECT * FROM donations WHERE streamer_username = ? AND COALESCE(is_test, 0) = 0 ORDER BY id DESC LIMIT 200`
+            ).bind(expectedUser).all();
         const items = (rows.results || []).map((r) => mapDonationRow(r, expectedUser));
         return jsonResponse({ ok: true, items });
       }
+
       const reviewMatch = path.match(/^\/api\/donations\/([^/]+)\/(approve|reject)$/);
       if (reviewMatch && method === "POST") {
         if (!await isAuthorizedStreamer(request, env)) {
@@ -461,16 +510,17 @@ var worker_default = {
         await env.DB.prepare(`
           UPDATE donations
           SET review_status = ?, alert_notified = ?, reviewed_at = ?
-          WHERE alert_uid = ? OR CAST(id AS TEXT) = ?
-        `).bind(nextStatus, nextNotified, reviewedAt, uid, uid).run();
+          WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)
+        `).bind(nextStatus, nextNotified, reviewedAt, expectedUser, uid, uid).run();
         const updated = await env.DB.prepare(`
-          SELECT * FROM donations WHERE alert_uid = ? OR CAST(id AS TEXT) = ? LIMIT 1
-        `).bind(uid, uid).first();
+          SELECT * FROM donations WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?) LIMIT 1
+        `).bind(expectedUser, uid, uid).first();
         if (!updated) {
           return jsonResponse({ ok: false, error: "\u0627\u0644\u0637\u0644\u0628 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F" }, 404);
         }
         return jsonResponse({ ok: true, item: mapDonationRow(updated, expectedUser) });
       }
+
       if (path === "/api/donations/clear" && method === "POST") {
         if (!await isAuthorizedStreamer(request, env)) {
           return jsonResponse({ ok: false, error: "\u063A\u064A\u0631 \u0645\u0635\u0631\u062D \u0644\u0643 \u0628\u0627\u0644\u0648\u0635\u0648\u0644" }, 401);
@@ -481,17 +531,18 @@ var worker_default = {
         if (uids.length > 0) {
           const placeholders = uids.map(() => "?").join(",");
           await env.DB.prepare(
-            `DELETE FROM donations WHERE alert_uid IN (${placeholders}) OR CAST(id AS TEXT) IN (${placeholders})`
-          ).bind(...uids, ...uids).run();
+            `DELETE FROM donations WHERE streamer_username = ? AND (alert_uid IN (${placeholders}) OR CAST(id AS TEXT) IN (${placeholders}))`
+          ).bind(expectedUser, ...uids, ...uids).run();
         } else if (action === "clear_approved") {
-          await env.DB.prepare(`DELETE FROM donations WHERE review_status = 'approved'`).run();
+          await env.DB.prepare(`DELETE FROM donations WHERE streamer_username = ? AND review_status = 'approved'`).bind(expectedUser).run();
         } else if (action === "clear_pending") {
-          await env.DB.prepare(`DELETE FROM donations WHERE review_status = 'pending'`).run();
+          await env.DB.prepare(`DELETE FROM donations WHERE streamer_username = ? AND review_status = 'pending'`).bind(expectedUser).run();
         } else {
-          await env.DB.prepare(`DELETE FROM donations`).run();
+          await env.DB.prepare(`DELETE FROM donations WHERE streamer_username = ?`).bind(expectedUser).run();
         }
         return jsonResponse({ ok: true });
       }
+
       const singleDeleteMatch = path.match(/^\/api\/donations\/([^/]+)$/);
       if (singleDeleteMatch && method === "DELETE") {
         if (!await isAuthorizedStreamer(request, env)) {
@@ -499,17 +550,18 @@ var worker_default = {
         }
         const uid = decodeURIComponent(singleDeleteMatch[1]);
         await env.DB.prepare(
-          `DELETE FROM donations WHERE alert_uid = ? OR CAST(id AS TEXT) = ?`
-        ).bind(uid, uid).run();
+          `DELETE FROM donations WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)`
+        ).bind(expectedUser, uid, uid).run();
         return jsonResponse({ ok: true });
       }
+
       if (path === "/api/alerts/pending-dispatch" && method === "GET") {
         const audio = await getAudioSettingsForStreamer(env.DB, expectedUser);
         const rows = await env.DB.prepare(`
           SELECT * FROM donations
-          WHERE review_status = 'approved' AND COALESCE(alert_notified, 0) = 0
+          WHERE streamer_username = ? AND review_status = 'approved' AND COALESCE(alert_notified, 0) = 0
           ORDER BY id ASC LIMIT 10
-        `).all();
+        `).bind(expectedUser).all();
         const items = (rows.results || []).map((r) => mapDonationRow(r, expectedUser, audio));
         return jsonResponse({
           ok: true,
@@ -521,6 +573,7 @@ var worker_default = {
           }
         });
       }
+
       if (path === "/api/alerts/ack" && method === "POST") {
         const body = await request.json().catch(() => ({}));
         const cleanIds = parseIdList([
@@ -530,18 +583,22 @@ var worker_default = {
         if (cleanIds.length > 0) {
           const placeholders = cleanIds.map(() => "?").join(",");
           await env.DB.prepare(
-            `UPDATE donations SET alert_notified = 1 WHERE CAST(id AS TEXT) IN (${placeholders}) OR alert_uid IN (${placeholders})`
-          ).bind(...cleanIds, ...cleanIds).run();
+            `UPDATE donations SET alert_notified = 1 WHERE streamer_username = ? AND (CAST(id AS TEXT) IN (${placeholders}) OR alert_uid IN (${placeholders}))`
+          ).bind(expectedUser, ...cleanIds, ...cleanIds).run();
+          await env.DB.prepare(
+            `DELETE FROM donations WHERE streamer_username = ? AND COALESCE(is_test, 0) = 1 AND alert_notified = 1`
+          ).bind(expectedUser).run();
         }
         return jsonResponse({ ok: true });
       }
+
       if (path === "/api/public/top-supporters" && method === "GET") {
         const rows = await env.DB.prepare(`
           SELECT id, alert_uid, streamer_username, donor_name, amount, message, network, review_status, created_at
           FROM donations
-          WHERE review_status = 'approved' AND COALESCE(is_test, 0) = 0
+          WHERE streamer_username = ? AND review_status = 'approved' AND COALESCE(is_test, 0) = 0
           ORDER BY amount DESC, id DESC LIMIT 100
-        `).all();
+        `).bind(expectedUser).all();
         const items = (rows.results || []).map((row) => ({
           id: row.id,
           alert_uid: row.alert_uid,
@@ -555,6 +612,7 @@ var worker_default = {
         }));
         return jsonResponse({ ok: true, items });
       }
+
       return jsonResponse({ ok: false, error: "\u0627\u0644\u0645\u0633\u0627\u0631 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F" }, 404);
     } catch (err) {
       return jsonResponse(
@@ -564,6 +622,7 @@ var worker_default = {
     }
   }
 };
+
 export {
   worker_default as default
 };
