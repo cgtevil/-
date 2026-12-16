@@ -359,11 +359,11 @@
             <div class="space-y-3">
                 <div>
                     <label for="login-username" class="block text-xs font-bold text-slate-300 mb-1">اسم المستخدم</label>
-                    <input id="login-username" type="text" autocomplete="username" oninput="clearLoginError()" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-white text-sm">
+                    <input id="login-username" type="text" autocomplete="username" oninput="clearLoginError()" onkeydown="if(event.key==='Enter') submitStreamerLogin()" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-white text-sm">
                 </div>
                 <div>
                     <label for="login-password" class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور</label>
-                    <input id="login-password" type="password" autocomplete="current-password" oninput="clearLoginError()" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-white text-sm">
+                    <input id="login-password" type="password" autocomplete="current-password" oninput="clearLoginError()" onkeydown="if(event.key==='Enter') submitStreamerLogin()" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-white text-sm">
                 </div>
                 <div id="login-error-msg" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-bold leading-relaxed" role="alert"></div>
             </div>
@@ -850,6 +850,27 @@
             }
         }
 
+        async function fetchTiersFromServer() {
+            if (!isApiConfigured()) return null;
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/tiers?streamer=${encodeURIComponent(CORRECT_STREAMER_USER)}&_t=${Date.now()}`, {
+                    cache: "no-store"
+                });
+                if (!res.ok) return null;
+                const data = await res.json().catch(() => ({}));
+                const rawTiers = Array.isArray(data.tiers) ? data.tiers : (Array.isArray(data.items) ? data.items : null);
+                if (rawTiers && rawTiers.length > 0) {
+                    supportLayers = sanitizeLayersList(rawTiers);
+                    safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
+                    renderSupportLayersUI();
+                    syncActiveTargetMediaInputs();
+                }
+                return supportLayers;
+            } catch (e) {
+                return null;
+            }
+        }
+
         async function syncLayersToServer(layersArr) {
             if (!isApiConfigured() || !isStreamerAuthenticated()) return;
             try {
@@ -914,7 +935,7 @@
                     layerId: matchedLayer.id,
                     layerName: matchedLayer.name,
                     layerRangeLabel: formatLayerAmountRange(matchedLayer),
-                    video_url: layerVideo || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                    video_url: layerVideo || explicitVideoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
                     youtube_video_id: layerYt || ""
                 };
             }
@@ -1200,7 +1221,9 @@
         async function saveAndPublishStudioChanges() {
             if (!isStreamerAuthenticated()) { openLoginModal(); return; }
             saveActiveTargetMedia();
-            saveSupportLayers(true);
+            if (selectedLayerId === "default") {
+                saveSupportLayers(true);
+            }
             await syncWidgetAudioSettingsToServer();
             await fetchDonationsFromDb(true);
             showToast("⬆️ تم حفظ ونشر التغييرات على البث");
@@ -2453,6 +2476,7 @@
                 }
                 closeLoginModal();
                 updateAuthUI();
+                await fetchTiersFromServer();
                 await fetchWidgetAudioSettingsFromServer();
                 await fetchDonationsFromDb(true);
                 startStreamerBackgroundPolling();
@@ -2477,10 +2501,11 @@
                 syncActiveTargetMediaInputs();
                 updateStreamerSoundUI();
                 updateWidgetAudioControlUI();
+                fetchTiersFromServer();
                 fetchWidgetAudioSettingsFromServer();
                 panel.classList.remove("hidden");
                 bindButtonResilienceGuards();
-                fetchDonationsFromDb();
+                fetchDonationsFromDb(true);
             } else {
                 panel.classList.add("hidden");
             }
@@ -2597,26 +2622,7 @@
         async function copyUssdCode() {
             const code = document.getElementById("ussd-code-display")?.textContent || "";
             if (!code) return;
-            let copied = false;
-            try {
-                if (navigator.clipboard && window.isSecureContext) {
-                    await navigator.clipboard.writeText(code);
-                    copied = true;
-                } else {
-                    const temp = document.createElement("textarea");
-                    temp.value = code;
-                    temp.setAttribute("readonly", "");
-                    temp.style.position = "fixed";
-                    temp.style.opacity = "0";
-                    document.body.appendChild(temp);
-                    temp.focus();
-                    temp.select();
-                    copied = document.execCommand("copy");
-                    temp.remove();
-                }
-            } catch (e) {
-                copied = false;
-            }
+            const copied = await writeTextToClipboard(code);
             if (!copied) {
                 showToast("⚠️ تعذر نسخ الكود تلقائياً؛ حدده وانسخه يدوياً.");
                 return;
@@ -2794,6 +2800,7 @@
                 const i = String(item.id || "").trim();
                 return !idsToPurge.includes(u) && !idsToPurge.includes(i);
             });
+            lastRenderedTopSignature = "";
             syncDonationsState(remaining);
             showToast(`🗑️ تم حذف ${label} نهائياً من D1`);
         }
@@ -2819,6 +2826,7 @@
                 const i = String(item.id || "").trim();
                 return !approvedUids.includes(u) && !approvedUids.includes(i);
             });
+            lastRenderedTopSignature = "";
             syncDonationsState(remaining);
             showToast(`🗑️ تم مسح جميع الداعمين المقبولين (${approvedList.length})`);
         }
@@ -2841,6 +2849,7 @@
                 }
                 markUidsAsPermanentlyDeleted(ids);
                 clearSeenWidgetAlertsSession();
+                lastRenderedTopSignature = "";
                 syncDonationsState([]);
                 showToast("🧹 تم مسح جميع الطلبات من D1");
             } finally {
@@ -2984,7 +2993,6 @@
                 return;
             }
             if (!isApiConfigured()) {
-                showToast("خادم الطلبات غير مضبوط؛ لا يمكن تحميل بيانات موثوقة.");
                 return;
             }
             isFetchingDonations = true;
@@ -2999,6 +3007,8 @@
                     }
                     return;
                 }
+
+                if (!isStreamerAuthenticated()) return;
 
                 const res = await fetch(`${API_BASE_URL}/api/donations?_t=${Date.now()}`, { cache: "no-store", headers: streamerApiHeaders() });
                 if (res.status === 401 && getStreamerToken()) {
@@ -3108,13 +3118,8 @@
                         alert_notified: 0
                     });
                     saveLocalDonation(serverItem);
-                    await fetchDonationsFromDb();
-                    const currentMerged = cachedDonations.length ? cachedDonations : getLocalDonations();
-                    const existsInMerged = currentMerged.some(
-                        (x) => (x.alert_uid || String(x.id)) === (serverItem.alert_uid || String(serverItem.id))
-                    );
-                    if (!existsInMerged) {
-                        syncDonationsState([serverItem, ...currentMerged]);
+                    if (isStreamerAuthenticated()) {
+                        await fetchDonationsFromDb(true);
                     }
                     pendingTrackingCode = "";
                     transferModalOpenedAtMs = 0;
@@ -3132,7 +3137,6 @@
             }
 
             showToast("⚠️ خدمة تسجيل الطلبات غير متاحة حالياً؛ لم يتم تسجيل أي طلب.");
-            return;
         }
 
         async function reviewDonation(alertUid, action, btnEl = null) {
@@ -3199,9 +3203,6 @@
                 saveLocalDonation(serverItem);
                 lastRenderedTopSignature = "";
                 syncDonationsState(nextList);
-                renderStreamerDonations(nextList);
-                renderApprovedSupporters(nextList);
-                renderTopSupporters(nextList);
 
                 if (normalizedAction === "approve" && broadcastChannel) {
                     broadcastChannel.postMessage({
@@ -3550,11 +3551,14 @@
                 loadSeenWidgetAlerts();
                 purgeAllStoredWidgetAlerts();
                 preloadLocalVideo(activeLocalVideoUrl);
+                fetchTiersFromServer();
                 fetchWidgetAudioSettingsFromServer().finally(() => {
                     pollApprovedLiveAlertsForWidget();
                 });
                 clearInterval(window.__widgetApprovalPollInterval);
                 window.__widgetApprovalPollInterval = setInterval(pollApprovedLiveAlertsForWidget, 2500);
+                clearInterval(window.__widgetTiersSyncInterval);
+                window.__widgetTiersSyncInterval = setInterval(fetchTiersFromServer, 15000);
             }
 
             if (isTopWidgetMode()) {
@@ -3679,6 +3683,18 @@
             syncActiveTargetMediaInputs();
             initRealtimeSync();
 
+            document.addEventListener("pointerdown", () => {
+                if (isStreamerLinkRole() && isStreamerAuthenticated() && isStreamerSoundEnabled()) {
+                    ensureStreamerAudioContext();
+                }
+                const localVideo = document.getElementById("alert-local-video");
+                if (localVideo && !localVideo.classList.contains("hidden") && !isWidgetMuted) {
+                    localVideo.muted = false;
+                    localVideo.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
+                    localVideo.play().catch(() => {});
+                }
+            }, { once: true });
+
             if (isTopWidgetMode()) {
                 activateTopWidgetView();
             } else if (isWidgetMode()) {
@@ -3691,11 +3707,13 @@
                 document.getElementById("top-widget-view").classList.add("hidden");
                 document.getElementById("widget-view").classList.remove("hidden");
                 preloadLocalVideo(activeLocalVideoUrl);
+                fetchTiersFromServer();
                 fetchWidgetAudioSettingsFromServer().finally(() => {
                     pollApprovedLiveAlertsForWidget();
                 });
             } else {
                 loadWidgetAudioSettings();
+                fetchTiersFromServer();
                 fetchWidgetAudioSettingsFromServer();
                 updateAuthUI();
                 updateNetworkAmountUI();
@@ -3704,20 +3722,11 @@
                 updateTransferCooldownUI();
                 clearInterval(window.__cooldownInterval);
                 window.__cooldownInterval = setInterval(updateTransferCooldownUI, 1000);
-                fetchDonationsFromDb();
+                if (isStreamerAuthenticated()) {
+                    fetchDonationsFromDb(true);
+                }
                 syncStreamerPanelInputs();
                 startStreamerBackgroundPolling();
-                document.addEventListener("pointerdown", () => {
-                    if (isStreamerLinkRole() && isStreamerAuthenticated() && isStreamerSoundEnabled()) {
-                        ensureStreamerAudioContext();
-                    }
-                    const localVideo = document.getElementById("alert-local-video");
-                    if (localVideo && !localVideo.classList.contains("hidden") && !isWidgetMuted) {
-                        localVideo.muted = false;
-                        localVideo.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
-                        localVideo.play().catch(() => {});
-                    }
-                }, { once: true });
                 if (getAccessRole() === "streamer" && !isStreamerAuthenticated()) {
                     openLoginModal();
                 }
@@ -3755,6 +3764,7 @@
                 document.getElementById("top-widget-view").classList.add("hidden");
                 document.getElementById("widget-view").classList.remove("hidden");
                 preloadLocalVideo(activeLocalVideoUrl);
+                fetchTiersFromServer();
                 fetchWidgetAudioSettingsFromServer().finally(() => {
                     pollApprovedLiveAlertsForWidget();
                 });
