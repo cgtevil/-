@@ -146,6 +146,20 @@ async function ensureSchema(db) {
       updated_at TEXT NOT NULL
     )
   `).run();
+
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS tiers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tier_key TEXT UNIQUE NOT NULL,
+      streamer_username TEXT DEFAULT 'cgt_evil',
+      name TEXT NOT NULL,
+      min_amount INTEGER NOT NULL,
+      max_amount INTEGER NOT NULL,
+      sort_order INTEGER DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  `).run();
 }
 
 function normalizeAudioSettings(raw) {
@@ -241,6 +255,20 @@ function mapDonationRow(row, fallbackUser = DEFAULT_USER, audioSettings = null) 
   };
 }
 
+function mapTierRow(row, fallbackUser = DEFAULT_USER) {
+  return {
+    id: row.id,
+    tier_key: row.tier_key,
+    streamer_username: row.streamer_username || fallbackUser,
+    name: row.name || "طبقة",
+    min_amount: Number(row.min_amount) || 0,
+    max_amount: Number(row.max_amount) || 0,
+    sort_order: Number(row.sort_order) || 0,
+    created_at: row.created_at,
+    updated_at: row.updated_at
+  };
+}
+
 function parseIdList(rawArray) {
   if (!Array.isArray(rawArray)) return [];
   return [...new Set(rawArray.map((x) => String(x || "").trim()).filter(Boolean))];
@@ -326,6 +354,112 @@ export default {
       }
 
       await ensureSchema(env.DB);
+
+      // مسارات الطبقات (Tiers)
+      if (path === "/api/tiers" && method === "GET") {
+        const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
+        const rows = await env.DB.prepare(`
+          SELECT * FROM tiers
+          WHERE streamer_username = ?
+          ORDER BY sort_order ASC, id ASC
+        `).bind(requestedStreamer).all();
+        const items = (rows.results || []).map((r) => mapTierRow(r, requestedStreamer));
+        return jsonResponse({ ok: true, items, tiers: items });
+      }
+
+      if (path === "/api/tiers" && method === "POST") {
+        if (!(await isAuthorizedStreamer(request, env))) {
+          return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
+        }
+        const body = await request.json().catch(() => ({}));
+        const targetStreamer = String(body.streamer_username || expectedUser).trim() || expectedUser;
+        const nowIso = new Date().toISOString();
+
+        if (Array.isArray(body.tiers)) {
+          await env.DB.prepare("DELETE FROM tiers WHERE streamer_username = ?")
+            .bind(targetStreamer)
+            .run();
+
+          for (let i = 0; i < body.tiers.length; i++) {
+            const t = body.tiers[i] || {};
+            const name = String(t.name || `طبقة ${i + 1}`).trim().slice(0, 60);
+            const minAmount = Math.max(0, Math.round(Number(t.min_amount ?? t.min ?? 0) || 0));
+            const maxAmount = Math.max(minAmount, Math.round(Number(t.max_amount ?? t.max ?? minAmount) || minAmount));
+            const sortOrder = Number.isFinite(Number(t.sort_order)) ? Math.round(Number(t.sort_order)) : i;
+            const tierKey = String(
+              t.tier_key || t.id || `tier_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`
+            ).trim().slice(0, 100);
+
+            await env.DB.prepare(`
+              INSERT INTO tiers (tier_key, streamer_username, name, min_amount, max_amount, sort_order, created_at, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            `).bind(tierKey, targetStreamer, name, minAmount, maxAmount, sortOrder, nowIso, nowIso).run();
+          }
+
+          const rows = await env.DB.prepare(`
+            SELECT * FROM tiers WHERE streamer_username = ? ORDER BY sort_order ASC, id ASC
+          `).bind(targetStreamer).all();
+          const items = (rows.results || []).map((r) => mapTierRow(r, targetStreamer));
+          return jsonResponse({ ok: true, items, tiers: items }, 201);
+        }
+
+        const name = String(body.name || "").trim().slice(0, 60);
+        const minAmount = Number(body.min_amount ?? body.min);
+        const maxAmount = Number(body.max_amount ?? body.max);
+        if (!name) {
+          return jsonResponse({ ok: false, error: "اسم الطبقة مطلوب" }, 400);
+        }
+        if (!Number.isFinite(minAmount) || !Number.isFinite(maxAmount) || minAmount < 0 || maxAmount < minAmount) {
+          return jsonResponse({ ok: false, error: "نطاق المبالغ غير صحيح" }, 400);
+        }
+
+        const sortOrder = Number.isFinite(Number(body.sort_order)) ? Math.round(Number(body.sort_order)) : 0;
+        const tierKey = String(
+          body.tier_key || body.id || `tier_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+        ).trim().slice(0, 100);
+
+        await env.DB.prepare(`
+          INSERT INTO tiers (tier_key, streamer_username, name, min_amount, max_amount, sort_order, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(tier_key) DO UPDATE SET
+            name = excluded.name,
+            min_amount = excluded.min_amount,
+            max_amount = excluded.max_amount,
+            sort_order = excluded.sort_order,
+            updated_at = excluded.updated_at
+        `).bind(
+          tierKey,
+          targetStreamer,
+          name,
+          Math.round(minAmount),
+          Math.round(maxAmount),
+          sortOrder,
+          nowIso,
+          nowIso
+        ).run();
+
+        const created = await env.DB.prepare(`
+          SELECT * FROM tiers WHERE streamer_username = ? AND tier_key = ? LIMIT 1
+        `).bind(targetStreamer, tierKey).first();
+
+        return jsonResponse(
+          { ok: true, item: created ? mapTierRow(created, targetStreamer) : null },
+          201
+        );
+      }
+
+      const tierDeleteMatch = path.match(/^\/api\/tiers\/([^/]+)$/);
+      if (tierDeleteMatch && method === "DELETE") {
+        if (!(await isAuthorizedStreamer(request, env))) {
+          return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
+        }
+        const targetId = decodeURIComponent(tierDeleteMatch[1]);
+        await env.DB.prepare(`
+          DELETE FROM tiers
+          WHERE streamer_username = ? AND (CAST(id AS TEXT) = ? OR tier_key = ?)
+        `).bind(expectedUser, targetId, targetId).run();
+        return jsonResponse({ ok: true, deleted: targetId });
+      }
 
       if (path === "/api/widget/audio" && method === "GET") {
         const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
