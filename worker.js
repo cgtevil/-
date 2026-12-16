@@ -1,10 +1,13 @@
-const DEFAULT_USER = "cgt_evil";
-const DEFAULT_PASS = "cgt_evil01";
-const DEFAULT_SECRET = "cgtevil-worker-secret-2026";
-const DEFAULT_VIDEO_URL = "https://raw.githubusercontent.com/cgtevil/-/main/video.mp4";
-const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
+var __defProp = Object.defineProperty;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
-const CORS_HEADERS = {
+var DEFAULT_USER = "cgt_evil";
+var DEFAULT_PASS = "cgt_evil01";
+var DEFAULT_SECRET = "cgtevil-worker-secret-2026";
+var DEFAULT_VIDEO_URL = "https://raw.githubusercontent.com/cgtevil/-/main/video.mp4";
+var TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
+
+var CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
@@ -21,6 +24,7 @@ function jsonResponse(data, status = 200) {
     }
   });
 }
+__name(jsonResponse, "jsonResponse");
 
 function toBase64Url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
@@ -30,18 +34,19 @@ function toBase64Url(input) {
   }
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
+__name(toBase64Url, "toBase64Url");
 
 function fromBase64UrlToJson(b64Url) {
   const normalized = b64Url.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
   return JSON.parse(atob(padded));
 }
+__name(fromBase64UrlToJson, "fromBase64UrlToJson");
 
 async function signToken(payloadObj, secret) {
   const headerB64 = toBase64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payloadB64 = toBase64Url(JSON.stringify(payloadObj));
   const data = `${headerB64}.${payloadB64}`;
-
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
@@ -53,16 +58,15 @@ async function signToken(payloadObj, secret) {
   const sigB64 = toBase64Url(new Uint8Array(sigBuffer));
   return `${data}.${sigB64}`;
 }
+__name(signToken, "signToken");
 
 async function verifyToken(token, secret, expectedSub = DEFAULT_USER) {
   try {
     if (!token || typeof token !== "string") return null;
     const parts = token.split(".");
     if (parts.length !== 3) return null;
-
     const [headerB64, payloadB64, sigB64] = parts;
     const data = `${headerB64}.${payloadB64}`;
-
     const key = await crypto.subtle.importKey(
       "raw",
       new TextEncoder().encode(secret),
@@ -70,20 +74,16 @@ async function verifyToken(token, secret, expectedSub = DEFAULT_USER) {
       false,
       ["verify"]
     );
-
-    const normalizedSig =
-      sigB64.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (sigB64.length % 4)) % 4);
+    const normalizedSig = sigB64.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (sigB64.length % 4)) % 4);
     const sigBinary = atob(normalizedSig);
     const sigBytes = new Uint8Array(sigBinary.length);
     for (let i = 0; i < sigBinary.length; i++) {
       sigBytes[i] = sigBinary.charCodeAt(i);
     }
-
     const valid = await crypto.subtle.verify("HMAC", key, sigBytes, new TextEncoder().encode(data));
     if (!valid) return null;
-
     const payload = fromBase64UrlToJson(payloadB64);
-    if (!payload || payload.sub !== expectedSub || Number(payload.exp) <= Math.floor(Date.now() / 1000)) {
+    if (!payload || payload.sub !== expectedSub || Number(payload.exp) <= Math.floor(Date.now() / 1e3)) {
       return null;
     }
     return payload;
@@ -91,19 +91,30 @@ async function verifyToken(token, secret, expectedSub = DEFAULT_USER) {
     return null;
   }
 }
+__name(verifyToken, "verifyToken");
+
+function getAuthSecret(env) {
+  return (env && env.JWT_SECRET) ? String(env.JWT_SECRET) : DEFAULT_SECRET;
+}
+__name(getAuthSecret, "getAuthSecret");
+
+function getStreamerPassword(env) {
+  return (env && env.STREAMER_PASS) ? String(env.STREAMER_PASS) : DEFAULT_PASS;
+}
+__name(getStreamerPassword, "getStreamerPassword");
 
 async function getVerifiedStreamerPayload(request, env) {
   const authHeader = request.headers.get("Authorization") || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  const secret = DEFAULT_SECRET;
-  const expectedUser = DEFAULT_USER;
-  return await verifyToken(token, secret, expectedUser);
+  return await verifyToken(token, getAuthSecret(env), DEFAULT_USER);
 }
+__name(getVerifiedStreamerPayload, "getVerifiedStreamerPayload");
 
 async function isAuthorizedStreamer(request, env) {
   const payload = await getVerifiedStreamerPayload(request, env);
   return Boolean(payload);
 }
+__name(isAuthorizedStreamer, "isAuthorizedStreamer");
 
 async function ensureSchema(db) {
   await db.prepare(`
@@ -173,6 +184,7 @@ async function ensureSchema(db) {
     await db.prepare("ALTER TABLE tiers ADD COLUMN youtube_video_id TEXT DEFAULT ''").run();
   }
 }
+__name(ensureSchema, "ensureSchema");
 
 function normalizeAudioSettings(raw) {
   if (!raw || typeof raw !== "object") {
@@ -190,6 +202,7 @@ function normalizeAudioSettings(raw) {
   const volume = Math.max(0, Math.min(100, volNum));
   return { muted, volume };
 }
+__name(normalizeAudioSettings, "normalizeAudioSettings");
 
 function formatAudioPayload(audio) {
   return {
@@ -200,13 +213,12 @@ function formatAudioPayload(audio) {
     }
   };
 }
+__name(formatAudioPayload, "formatAudioPayload");
 
 async function getAudioSettingsForStreamer(db, streamerUsername) {
-  const row = await db
-    .prepare("SELECT muted, volume FROM widget_audio_settings WHERE streamer_username = ? LIMIT 1")
-    .bind(streamerUsername)
-    .first();
-
+  const row = await db.prepare(
+    "SELECT muted, volume FROM widget_audio_settings WHERE streamer_username = ? LIMIT 1"
+  ).bind(streamerUsername).first();
   if (!row) {
     return { muted: false, volume: 100 };
   }
@@ -215,6 +227,7 @@ async function getAudioSettingsForStreamer(db, streamerUsername) {
     volume: Math.max(0, Math.min(100, Number(row.volume ?? 100)))
   };
 }
+__name(getAudioSettingsForStreamer, "getAudioSettingsForStreamer");
 
 async function saveAudioSettingsForStreamer(db, streamerUsername, audioObj) {
   const normalized = normalizeAudioSettings(audioObj);
@@ -229,6 +242,24 @@ async function saveAudioSettingsForStreamer(db, streamerUsername, audioObj) {
   `).bind(streamerUsername, normalized.muted ? 1 : 0, normalized.volume, nowIso).run();
   return normalized;
 }
+__name(saveAudioSettingsForStreamer, "saveAudioSettingsForStreamer");
+
+function mapTierRow(row, fallbackUser = DEFAULT_USER) {
+  return {
+    id: row.id,
+    tier_key: row.tier_key,
+    streamer_username: row.streamer_username || fallbackUser,
+    name: row.name || "طبقة",
+    min_amount: Number(row.min_amount) || 0,
+    max_amount: Number(row.max_amount) || 0,
+    video_url: row.video_url || "",
+    youtube_video_id: row.youtube_video_id || "",
+    sort_order: Number(row.sort_order) || 0,
+    created_at: row.created_at,
+    updated_at: row.updated_at
+  };
+}
+__name(mapTierRow, "mapTierRow");
 
 async function getTiersForStreamer(db, streamerUsername) {
   const rows = await db.prepare(`
@@ -238,17 +269,16 @@ async function getTiersForStreamer(db, streamerUsername) {
   `).bind(streamerUsername).all();
   return (rows.results || []).map((r) => mapTierRow(r, streamerUsername));
 }
+__name(getTiersForStreamer, "getTiersForStreamer");
 
 async function resolveTierMediaForAmount(db, streamerUsername, amount, fallbackVideoUrl = "", fallbackYtId = "") {
   const numericAmt = Number(amount) || 0;
   const tiers = await getTiersForStreamer(db, streamerUsername);
-
   const matched = tiers.find((t) => {
     const minVal = Number(t.min_amount) || 0;
     const maxVal = Number(t.max_amount) > 0 ? Number(t.max_amount) : Infinity;
     return numericAmt >= minVal && numericAmt <= maxVal;
   });
-
   if (matched) {
     const tierYt = String(matched.youtube_video_id || "").trim();
     const tierVideo = String(matched.video_url || "").trim();
@@ -258,18 +288,17 @@ async function resolveTierMediaForAmount(db, streamerUsername, amount, fallbackV
       youtube_video_id: tierYt || ""
     };
   }
-
   return {
     layer_name: "التنبيه الافتراضي",
     video_url: String(fallbackVideoUrl || "").trim() || DEFAULT_VIDEO_URL,
     youtube_video_id: String(fallbackYtId || "").trim()
   };
 }
+__name(resolveTierMediaForAmount, "resolveTierMediaForAmount");
 
 function mapDonationRow(row, fallbackUser = DEFAULT_USER, audioSettings = null) {
   const isTest = Number(row.is_test) === 1;
   const resolvedAudio = audioSettings ? normalizeAudioSettings(audioSettings) : null;
-
   return {
     id: row.id,
     alert_uid: row.alert_uid,
@@ -288,41 +317,25 @@ function mapDonationRow(row, fallbackUser = DEFAULT_USER, audioSettings = null) 
     review_status: row.review_status || "pending",
     alert_notified: Number(row.alert_notified) || 0,
     is_manual_test: isTest,
-    ...(resolvedAudio
-      ? {
-          audio_settings: {
-            muted: resolvedAudio.muted,
-            volume: resolvedAudio.volume / 100
-          },
-          muted: resolvedAudio.muted,
-          volume: resolvedAudio.volume / 100
-        }
-      : {}),
+    ...(resolvedAudio ? {
+      audio_settings: {
+        muted: resolvedAudio.muted,
+        volume: resolvedAudio.volume / 100
+      },
+      muted: resolvedAudio.muted,
+      volume: resolvedAudio.volume / 100
+    } : {}),
     created_at: row.created_at,
     reviewed_at: row.reviewed_at || ""
   };
 }
-
-function mapTierRow(row, fallbackUser = DEFAULT_USER) {
-  return {
-    id: row.id,
-    tier_key: row.tier_key,
-    streamer_username: row.streamer_username || fallbackUser,
-    name: row.name || "طبقة",
-    min_amount: Number(row.min_amount) || 0,
-    max_amount: Number(row.max_amount) || 0,
-    video_url: row.video_url || "",
-    youtube_video_id: row.youtube_video_id || "",
-    sort_order: Number(row.sort_order) || 0,
-    created_at: row.created_at,
-    updated_at: row.updated_at
-  };
-}
+__name(mapDonationRow, "mapDonationRow");
 
 function parseIdList(rawArray) {
   if (!Array.isArray(rawArray)) return [];
   return [...new Set(rawArray.map((x) => String(x || "").trim()).filter(Boolean))];
 }
+__name(parseIdList, "parseIdList");
 
 async function getDonationByUidOrId(db, streamerUsername, uidOrId) {
   return await db.prepare(`
@@ -331,8 +344,9 @@ async function getDonationByUidOrId(db, streamerUsername, uidOrId) {
     LIMIT 1
   `).bind(streamerUsername, uidOrId, uidOrId).first();
 }
+__name(getDonationByUidOrId, "getDonationByUidOrId");
 
-export default {
+var worker_default = {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -348,7 +362,7 @@ export default {
         const body = await request.json().catch(() => ({}));
         const username = String(body.username || "").trim();
         const password = String(body.password || "");
-        const expectedPass = DEFAULT_PASS;
+        const expectedPass = getStreamerPassword(env);
 
         if (username !== expectedUser || password !== expectedPass) {
           return jsonResponse(
@@ -357,19 +371,18 @@ export default {
           );
         }
 
-        const nowSec = Math.floor(Date.now() / 1000);
+        const nowSec = Math.floor(Date.now() / 1e3);
         const expSec = nowSec + TOKEN_TTL_SECONDS;
-        const secret = DEFAULT_SECRET;
         const token = await signToken(
           { sub: expectedUser, role: "streamer", iat: nowSec, exp: expSec },
-          secret
+          getAuthSecret(env)
         );
 
         return jsonResponse({
           ok: true,
           token,
           username: expectedUser,
-          expires_at: expSec * 1000
+          expires_at: expSec * 1e3
         });
       }
 
@@ -382,7 +395,7 @@ export default {
           ok: true,
           authenticated: true,
           username: payload.sub,
-          expires_at: Number(payload.exp) * 1000
+          expires_at: Number(payload.exp) * 1e3
         });
       }
 
@@ -405,7 +418,7 @@ export default {
 
       await ensureSchema(env.DB);
 
-      // مسارات الطبقات (Tiers)
+      // --- Tiers ---
       if (path === "/api/tiers" && method === "GET") {
         const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
         const items = await getTiersForStreamer(env.DB, requestedStreamer);
@@ -413,7 +426,7 @@ export default {
       }
 
       if (path === "/api/tiers" && method === "POST") {
-        if (!(await isAuthorizedStreamer(request, env))) {
+        if (!await isAuthorizedStreamer(request, env)) {
           return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         }
         const body = await request.json().catch(() => ({}));
@@ -421,19 +434,16 @@ export default {
         const nowIso = new Date().toISOString();
 
         if (Array.isArray(body.tiers)) {
-          await env.DB.prepare("DELETE FROM tiers WHERE streamer_username = ?")
-            .bind(targetStreamer)
-            .run();
-
+          await env.DB.prepare("DELETE FROM tiers WHERE streamer_username = ?").bind(targetStreamer).run();
           for (let i = 0; i < body.tiers.length; i++) {
             const t = body.tiers[i] || {};
-            const name = String(t.name || `طبقة ${i + 1}`).trim().slice(0, 60);
-            const minAmount = Math.max(0, Math.round(Number(t.min_amount ?? t.min ?? 0) || 0));
-            const maxAmount = Math.max(minAmount, Math.round(Number(t.max_amount ?? t.max ?? minAmount) || minAmount));
-            const videoUrl = String(t.video_url ?? t.videoUrl ?? "").trim().slice(0, 300);
-            const youtubeVideoId = String(t.youtube_video_id ?? t.youtubeVideoId ?? "").trim().slice(0, 30);
-            const sortOrder = Number.isFinite(Number(t.sort_order)) ? Math.round(Number(t.sort_order)) : i;
-            const tierKey = String(
+            const name2 = String(t.name || `طبقة ${i + 1}`).trim().slice(0, 60);
+            const minAmount2 = Math.max(0, Math.round(Number(t.min_amount ?? t.min ?? 0) || 0));
+            const maxAmount2 = Math.max(minAmount2, Math.round(Number(t.max_amount ?? t.max ?? minAmount2) || minAmount2));
+            const videoUrl2 = String(t.video_url ?? t.videoUrl ?? "").trim().slice(0, 300);
+            const youtubeVideoId2 = String(t.youtube_video_id ?? t.youtubeVideoId ?? "").trim().slice(0, 30);
+            const sortOrder2 = Number.isFinite(Number(t.sort_order)) ? Math.round(Number(t.sort_order)) : i;
+            const tierKey2 = String(
               t.tier_key || t.id || `tier_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`
             ).trim().slice(0, 100);
 
@@ -444,19 +454,18 @@ export default {
               )
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `).bind(
-              tierKey,
+              tierKey2,
               targetStreamer,
-              name,
-              minAmount,
-              maxAmount,
-              videoUrl,
-              youtubeVideoId,
-              sortOrder,
+              name2,
+              minAmount2,
+              maxAmount2,
+              videoUrl2,
+              youtubeVideoId2,
+              sortOrder2,
               nowIso,
               nowIso
             ).run();
           }
-
           const items = await getTiersForStreamer(env.DB, targetStreamer);
           return jsonResponse({ ok: true, items, tiers: items }, 201);
         }
@@ -470,7 +479,6 @@ export default {
         if (!Number.isFinite(minAmount) || !Number.isFinite(maxAmount) || minAmount < 0 || maxAmount < minAmount) {
           return jsonResponse({ ok: false, error: "نطاق المبالغ غير صحيح" }, 400);
         }
-
         const videoUrl = String(body.video_url ?? body.videoUrl ?? "").trim().slice(0, 300);
         const youtubeVideoId = String(body.youtube_video_id ?? body.youtubeVideoId ?? "").trim().slice(0, 30);
         const sortOrder = Number.isFinite(Number(body.sort_order)) ? Math.round(Number(body.sort_order)) : 0;
@@ -517,7 +525,7 @@ export default {
 
       const tierDeleteMatch = path.match(/^\/api\/tiers\/([^/]+)$/);
       if (tierDeleteMatch && method === "DELETE") {
-        if (!(await isAuthorizedStreamer(request, env))) {
+        if (!await isAuthorizedStreamer(request, env)) {
           return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         }
         const targetId = decodeURIComponent(tierDeleteMatch[1]);
@@ -528,6 +536,7 @@ export default {
         return jsonResponse({ ok: true, deleted: targetId });
       }
 
+      // --- Audio settings ---
       if (path === "/api/widget/audio" && method === "GET") {
         const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
         const audio = await getAudioSettingsForStreamer(env.DB, requestedStreamer);
@@ -539,7 +548,7 @@ export default {
       }
 
       if (path === "/api/widget/audio" && method === "POST") {
-        if (!(await isAuthorizedStreamer(request, env))) {
+        if (!await isAuthorizedStreamer(request, env)) {
           return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         }
         const body = await request.json().catch(() => ({}));
@@ -556,21 +565,19 @@ export default {
         });
       }
 
+      // --- Test alert ---
       if (path === "/api/alerts/test" && method === "POST") {
-        if (!(await isAuthorizedStreamer(request, env))) {
+        if (!await isAuthorizedStreamer(request, env)) {
           return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         }
         const body = await request.json().catch(() => ({}));
         const targetStreamer = String(body.streamer_username || expectedUser).trim() || expectedUser;
-
         let audio = await getAudioSettingsForStreamer(env.DB, targetStreamer);
-        const incomingAudioRaw =
-          body.audio_settings ||
-          body.audio ||
-          (typeof body.muted !== "undefined" || typeof body.volume !== "undefined"
+        const incomingAudioRaw = body.audio_settings || body.audio || (
+          typeof body.muted !== "undefined" || typeof body.volume !== "undefined"
             ? { muted: body.muted, volume: body.volume }
-            : null);
-
+            : null
+        );
         if (incomingAudioRaw) {
           audio = await saveAudioSettingsForStreamer(env.DB, targetStreamer, incomingAudioRaw);
         }
@@ -629,6 +636,61 @@ export default {
         );
       }
 
+      // --- Pending dispatch for OBS/Widget ---
+      if (path === "/api/alerts/pending-dispatch" && method === "GET") {
+        const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
+        const audio = await getAudioSettingsForStreamer(env.DB, requestedStreamer);
+        const rows = await env.DB.prepare(`
+          SELECT * FROM donations
+          WHERE streamer_username = ?
+            AND review_status = 'approved'
+            AND COALESCE(alert_notified, 0) = 0
+          ORDER BY id ASC
+          LIMIT 25
+        `).bind(requestedStreamer).all();
+
+        const items = (rows.results || []).map((r) => mapDonationRow(r, requestedStreamer, audio));
+        return jsonResponse({
+          ok: true,
+          items,
+          alert: items[0] || null,
+          ...formatAudioPayload(audio)
+        });
+      }
+
+      // --- Acknowledge displayed alert ---
+      if (path === "/api/alerts/ack" && method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const keys = parseIdList([...(body.ids || []), ...(body.alert_uids || [])]);
+        if (keys.length > 0) {
+          const placeholders = keys.map(() => "?").join(",");
+          await env.DB.prepare(`
+            UPDATE donations
+            SET alert_notified = 1
+            WHERE streamer_username = ?
+              AND (alert_uid IN (${placeholders}) OR CAST(id AS TEXT) IN (${placeholders}))
+          `).bind(expectedUser, ...keys, ...keys).run();
+        }
+        return jsonResponse({ ok: true, acknowledged: keys });
+      }
+
+      // --- Public top supporters ---
+      if (path === "/api/public/top-supporters" && method === "GET") {
+        const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
+        const rows = await env.DB.prepare(`
+          SELECT * FROM donations
+          WHERE streamer_username = ?
+            AND COALESCE(is_test, 0) = 0
+            AND review_status = 'approved'
+          ORDER BY amount DESC, id DESC
+          LIMIT 100
+        `).bind(requestedStreamer).all();
+
+        const items = (rows.results || []).map((r) => mapDonationRow(r, requestedStreamer));
+        return jsonResponse({ ok: true, items });
+      }
+
+      // --- Create donation ---
       if (path === "/api/donations" && method === "POST") {
         const body = await request.json().catch(() => ({}));
         const donorName = String(body.donor_name || "").trim().slice(0, 40);
@@ -697,13 +759,13 @@ export default {
         );
       }
 
+      // --- List donations (streamer only) ---
       if (path === "/api/donations" && method === "GET") {
-        if (!(await isAuthorizedStreamer(request, env))) {
+        if (!await isAuthorizedStreamer(request, env)) {
           return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         }
         const statusFilter = String(url.searchParams.get("status") || "").trim().toLowerCase();
         const allowedStatuses = new Set(["pending", "approved", "rejected"]);
-
         const rows = allowedStatuses.has(statusFilter)
           ? await env.DB.prepare(
               `SELECT * FROM donations
@@ -720,17 +782,18 @@ export default {
         return jsonResponse({ ok: true, items });
       }
 
+      // --- Approve / Reject donation ---
       const reviewMatch = path.match(/^\/api\/donations\/([^/]+)\/(approve|reject)$/);
       if (reviewMatch && method === "POST") {
-        if (!(await isAuthorizedStreamer(request, env))) {
+        if (!await isAuthorizedStreamer(request, env)) {
           return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         }
         const uid = decodeURIComponent(reviewMatch[1]);
         const nextStatus = reviewMatch[2] === "reject" ? "rejected" : "approved";
         const nextNotified = nextStatus === "approved" ? 0 : 1;
         const reviewedAt = new Date().toISOString();
-
         const existing = await getDonationByUidOrId(env.DB, expectedUser, uid);
+
         if (!existing) {
           return jsonResponse({ ok: false, error: "الطلب غير موجود" }, 404);
         }
@@ -766,8 +829,9 @@ export default {
         return jsonResponse({ ok: true, item: updated ? mapDonationRow(updated, expectedUser) : null });
       }
 
+      // --- Clear donations ---
       if (path === "/api/donations/clear" && method === "POST") {
-        if (!(await isAuthorizedStreamer(request, env))) {
+        if (!await isAuthorizedStreamer(request, env)) {
           return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         }
         const body = await request.json().catch(() => ({}));
@@ -784,105 +848,27 @@ export default {
           await env.DB.prepare(
             "DELETE FROM donations WHERE streamer_username = ? AND review_status = 'approved'"
           ).bind(expectedUser).run();
-        } else if (action === "clear_pending") {
-          await env.DB.prepare(
-            "DELETE FROM donations WHERE streamer_username = ? AND review_status = 'pending'"
-          ).bind(expectedUser).run();
         } else {
           await env.DB.prepare(
             "DELETE FROM donations WHERE streamer_username = ?"
           ).bind(expectedUser).run();
         }
+
         return jsonResponse({ ok: true });
       }
 
-      const singleDeleteMatch = path.match(/^\/api\/donations\/([^/]+)$/);
-      if (singleDeleteMatch && method === "DELETE") {
-        if (!(await isAuthorizedStreamer(request, env))) {
+      // --- Delete single donation ---
+      const donationDeleteMatch = path.match(/^\/api\/donations\/([^/]+)$/);
+      if (donationDeleteMatch && method === "DELETE") {
+        if (!await isAuthorizedStreamer(request, env)) {
           return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         }
-        const uid = decodeURIComponent(singleDeleteMatch[1]);
-        await env.DB.prepare(
-          "DELETE FROM donations WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)"
-        ).bind(expectedUser, uid, uid).run();
-        return jsonResponse({ ok: true });
-      }
-
-      if (path === "/api/alerts/pending-dispatch" && method === "GET") {
-        const audio = await getAudioSettingsForStreamer(env.DB, expectedUser);
-        const tiers = await getTiersForStreamer(env.DB, expectedUser);
-        const rows = await env.DB.prepare(`
-          SELECT * FROM donations
-          WHERE streamer_username = ? AND review_status = 'approved' AND COALESCE(alert_notified, 0) = 0
-          ORDER BY id ASC LIMIT 10
-        `).bind(expectedUser).all();
-
-        const items = (rows.results || []).map((r) => {
-          const mapped = mapDonationRow(r, expectedUser, audio);
-          const numericAmt = Number(mapped.amount) || 0;
-          const matchedTier = tiers.find((t) => {
-            const minVal = Number(t.min_amount) || 0;
-            const maxVal = Number(t.max_amount) > 0 ? Number(t.max_amount) : Infinity;
-            return numericAmt >= minVal && numericAmt <= maxVal;
-          });
-          if (matchedTier) {
-            if (matchedTier.video_url) mapped.video_url = matchedTier.video_url;
-            if (matchedTier.youtube_video_id) mapped.youtube_video_id = matchedTier.youtube_video_id;
-            mapped.layer_name = matchedTier.name;
-          }
-          return mapped;
-        });
-
-        return jsonResponse({
-          ok: true,
-          items,
-          tiers,
-          ...formatAudioPayload(audio)
-        });
-      }
-
-      if (path === "/api/alerts/ack" && method === "POST") {
-        const body = await request.json().catch(() => ({}));
-        const cleanIds = parseIdList([
-          ...(Array.isArray(body.ids) ? body.ids : []),
-          ...(Array.isArray(body.alert_uids) ? body.alert_uids : [])
-        ]);
-
-        if (cleanIds.length > 0) {
-          const placeholders = cleanIds.map(() => "?").join(",");
-          await env.DB.prepare(
-            `UPDATE donations SET alert_notified = 1
-             WHERE streamer_username = ? AND (CAST(id AS TEXT) IN (${placeholders}) OR alert_uid IN (${placeholders}))`
-          ).bind(expectedUser, ...cleanIds, ...cleanIds).run();
-
-          await env.DB.prepare(
-            "DELETE FROM donations WHERE streamer_username = ? AND COALESCE(is_test, 0) = 1 AND alert_notified = 1"
-          ).bind(expectedUser).run();
-        }
-        return jsonResponse({ ok: true });
-      }
-
-      if (path === "/api/public/top-supporters" && method === "GET") {
-        const rows = await env.DB.prepare(`
-          SELECT id, alert_uid, streamer_username, donor_name, amount, message, network, review_status, created_at
-          FROM donations
-          WHERE streamer_username = ? AND review_status = 'approved' AND COALESCE(is_test, 0) = 0
-          ORDER BY amount DESC, id DESC LIMIT 100
-        `).bind(expectedUser).all();
-
-        const items = (rows.results || []).map((row) => ({
-          id: row.id,
-          alert_uid: row.alert_uid,
-          streamer_username: row.streamer_username || expectedUser,
-          donor_name: row.donor_name || "داعم",
-          amount: Number(row.amount) || 0,
-          message: row.message || "",
-          network: row.network === "almadar" ? "almadar" : "libyana",
-          review_status: "approved",
-          created_at: row.created_at
-        }));
-
-        return jsonResponse({ ok: true, items });
+        const targetId = decodeURIComponent(donationDeleteMatch[1]);
+        await env.DB.prepare(`
+          DELETE FROM donations
+          WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)
+        `).bind(expectedUser, targetId, targetId).run();
+        return jsonResponse({ ok: true, deleted: targetId });
       }
 
       return jsonResponse({ ok: false, error: "المسار غير موجود" }, 404);
@@ -894,3 +880,5 @@ export default {
     }
   }
 };
+
+export { worker_default as default };
