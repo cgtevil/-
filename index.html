@@ -408,6 +408,30 @@
                 </div>
             </div>
 
+            <div class="space-y-3 p-4 rounded-2xl bg-slate-950/75 border border-purple-400/35">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-black text-purple-300">🎬 طبقات الدعم وفيديو كل طبقة (تحكم يدوي بالمبلغ)</span>
+                        <p class="text-[11px] text-slate-400">حدّد لكل طبقة مبلغها (الحد الأدنى بالدينار الليبي) وفيديو MP4 أو يوتيوب الخاص بها؛ يُختار الفيديو تلقائياً حسب مبلغ الداعم.</p>
+                    </div>
+                    <button type="button" onclick="resetSupportLayersToDefault()" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-bold cursor-pointer transition">
+                        ↩️ استعادة الافتراضي
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-2xl bg-slate-900/90 border border-white/10">
+                    <input id="new-layer-name" type="text" maxlength="30" placeholder="اسم الطبقة (مثال: VIP)" class="sm:col-span-4 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-white text-xs focus:border-purple-400 focus:outline-none">
+                    <input id="new-layer-amount" type="number" min="1" max="9999" step="1" placeholder="مبلغ الطبقة (د.ل)" class="sm:col-span-3 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-white text-xs font-bold focus:border-purple-400 focus:outline-none">
+                    <input id="new-layer-video" type="url" dir="ltr" placeholder="رابط فيديو MP4 (اختياري)" class="sm:col-span-5 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-white text-xs focus:border-purple-400 focus:outline-none">
+                    <input id="new-layer-yt" type="url" dir="ltr" placeholder="رابط يوتيوب للطبقة (اختياري)" class="sm:col-span-9 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-white text-xs focus:border-purple-400 focus:outline-none">
+                    <button type="button" onclick="addSupportLayer()" class="sm:col-span-3 py-2 px-3 rounded-xl bg-purple-400 hover:bg-purple-300 text-slate-950 font-black text-xs cursor-pointer transition">
+                        ➕ إضافة طبقة
+                    </button>
+                </div>
+
+                <div id="support-layers-list" class="space-y-2.5 max-h-64 overflow-y-auto"></div>
+            </div>
+
             <div id="d1-approval-section" class="space-y-2.5 p-4 rounded-2xl bg-slate-950/75 border border-emerald-400/30">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span id="donations-panel-title" class="text-xs font-black text-emerald-300">طلبات الدعم الواردة (D1)</span>
@@ -526,6 +550,7 @@
         const DEFAULT_LOCAL_VIDEO_URL = "https://raw.githubusercontent.com/cgtevil/-/main/video.mp4";
         const DEFAULT_YOUTUBE_VIDEO_ID = "";
         const YOUTUBE_VIDEO_STORAGE_KEY = "cgtevil_alert_youtube_video_id";
+        const SUPPORT_LAYERS_STORAGE_KEY = "cgtevil_support_video_layers_v1";
         const LATEST_DISPATCH_KEY = "cgtevil_latest_donation_alert";
         const WIDGET_CURSOR_STORAGE_KEY = "cgtevil_widget_last_seen_id";
         const WIDGET_SEEN_ALERTS_SESSION_KEY = "cgtevil_widget_seen_alert_ids";
@@ -538,11 +563,36 @@
         const ALERT_MAX_DURATION_MS = 120000;
         const WINDOW_NAME_PREFIX = "CGTEVIL_LIVE_ALERT::";
 
+        const DEFAULT_SUPPORT_LAYERS = [
+            {
+                id: "layer_basic",
+                name: "طبقة أساسية",
+                minAmount: 3,
+                videoUrl: DEFAULT_LOCAL_VIDEO_URL,
+                youtubeVideoId: ""
+            },
+            {
+                id: "layer_plus",
+                name: "طبقة مميزة",
+                minAmount: 10,
+                videoUrl: DEFAULT_LOCAL_VIDEO_URL,
+                youtubeVideoId: ""
+            },
+            {
+                id: "layer_vip",
+                name: "طبقة VIP",
+                minAmount: 20,
+                videoUrl: DEFAULT_LOCAL_VIDEO_URL,
+                youtubeVideoId: ""
+            }
+        ];
+
         const NETWORK_SUPPORT_LIMITS = {
             libyana: { min: 3, max: 50, label: "ليبيانا", prefix: "LBY", presets: [3, 10, 20, 50] },
             almadar: { min: 3, max: 20, label: "المدار", prefix: "MDR", presets: [3, 5, 10, 20] }
         };
 
+        let supportLayers = [];
         let activeLocalVideoUrl = DEFAULT_LOCAL_VIDEO_URL;
         let activeYoutubeVideoId = DEFAULT_YOUTUBE_VIDEO_ID;
         let wasCooldownActive = false;
@@ -575,6 +625,256 @@
         let widgetVolumeLevel = 1.0;
         let isWidgetMuted = false;
         let isSendingTestAlert = false;
+
+        function sanitizeLayersList(rawList) {
+            if (!Array.isArray(rawList) || !rawList.length) {
+                return DEFAULT_SUPPORT_LAYERS.map((item) => Object.assign({}, item));
+            }
+            return rawList
+                .map((item, idx) => {
+                    if (!item || typeof item !== "object") return null;
+                    const minAmt = Math.max(1, Math.round(Number(item.minAmount ?? item.min_amount ?? 3) || 3));
+                    const name = String(item.name || `طبقة ${idx + 1}`).trim().slice(0, 30) || `طبقة ${idx + 1}`;
+                    const videoUrl = String(item.videoUrl ?? item.video_url ?? "").trim();
+                    const ytId = extractYoutubeVideoId(item.youtubeVideoId ?? item.youtube_video_id ?? "");
+                    return {
+                        id: String(item.id || `layer_${idx + 1}_${minAmt}`).trim(),
+                        name,
+                        minAmount: minAmt,
+                        videoUrl,
+                        youtubeVideoId: ytId
+                    };
+                })
+                .filter(Boolean)
+                .sort((a, b) => a.minAmount - b.minAmount);
+        }
+
+        function loadSupportLayers() {
+            try {
+                const raw = safeStorageGet(SUPPORT_LAYERS_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : null;
+                supportLayers = sanitizeLayersList(parsed);
+            } catch (e) {
+                supportLayers = sanitizeLayersList(null);
+            }
+        }
+
+        function saveSupportLayers(broadcast = true) {
+            supportLayers = sanitizeLayersList(supportLayers);
+            safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
+            renderSupportLayersUI();
+            if (broadcast) {
+                try {
+                    if (broadcastChannel) {
+                        broadcastChannel.postMessage({
+                            type: "SUPPORT_LAYERS_UPDATED",
+                            payload: { layers: supportLayers }
+                        });
+                    }
+                } catch (e) {}
+            }
+        }
+
+        function resolveMediaForDonationAmount(amount, explicitVideoUrl = "", explicitYtId = "") {
+            const numericAmt = Number(amount) || 0;
+            const sortedDesc = supportLayers
+                .slice()
+                .sort((a, b) => Number(b.minAmount || 0) - Number(a.minAmount || 0));
+            const matchedLayer = sortedDesc.find((layer) => numericAmt >= Number(layer.minAmount || 0)) || null;
+
+            if (matchedLayer) {
+                const layerYt = extractYoutubeVideoId(matchedLayer.youtubeVideoId || "");
+                const layerVideo = String(matchedLayer.videoUrl || "").trim();
+                return {
+                    layerId: matchedLayer.id,
+                    layerName: matchedLayer.name,
+                    layerMinAmount: matchedLayer.minAmount,
+                    video_url: layerVideo || explicitVideoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                    youtube_video_id: layerYt || ""
+                };
+            }
+
+            return {
+                layerId: "",
+                layerName: "افتراضي",
+                layerMinAmount: 0,
+                video_url: explicitVideoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                youtube_video_id: extractYoutubeVideoId(explicitYtId || activeYoutubeVideoId || "")
+            };
+        }
+
+        function addSupportLayer() {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            const nameInput = document.getElementById("new-layer-name");
+            const amtInput = document.getElementById("new-layer-amount");
+            const vidInput = document.getElementById("new-layer-video");
+            const ytInput = document.getElementById("new-layer-yt");
+
+            const name = (nameInput?.value || "").trim();
+            const minAmount = Math.round(Number(amtInput?.value || 0));
+            const videoUrl = (vidInput?.value || "").trim();
+            const ytRaw = (ytInput?.value || "").trim();
+            const youtubeVideoId = extractYoutubeVideoId(ytRaw);
+
+            if (!name) {
+                showToast("⚠️ يرجى إدخال اسم الطبقة");
+                return;
+            }
+            if (!Number.isInteger(minAmount) || minAmount <= 0) {
+                showToast("⚠️ يرجى إدخال مبلغ طبقة صحيح (رقم أكبر من 0)");
+                return;
+            }
+            if (ytRaw && !youtubeVideoId) {
+                showToast("⚠️ رابط اليوتيوب غير صحيح");
+                return;
+            }
+
+            supportLayers.push({
+                id: "layer_" + Date.now() + "_" + Math.random().toString(36).substring(2, 5),
+                name,
+                minAmount,
+                videoUrl: videoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                youtubeVideoId
+            });
+
+            if (nameInput) nameInput.value = "";
+            if (amtInput) amtInput.value = "";
+            if (vidInput) vidInput.value = "";
+            if (ytInput) ytInput.value = "";
+
+            saveSupportLayers(true);
+            showToast(`✅ تمت إضافة الطبقة "${name}" لمبلغ ${minAmount} د.ل`);
+        }
+
+        function updateSupportLayer(layerId) {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            const idx = supportLayers.findIndex((l) => l.id === layerId);
+            if (idx === -1) return;
+
+            const nameEl = document.getElementById(`layer-name-${layerId}`);
+            const amtEl = document.getElementById(`layer-amt-${layerId}`);
+            const vidEl = document.getElementById(`layer-vid-${layerId}`);
+            const ytEl = document.getElementById(`layer-yt-${layerId}`);
+
+            const name = (nameEl?.value || "").trim();
+            const minAmount = Math.round(Number(amtEl?.value || 0));
+            const videoUrl = (vidEl?.value || "").trim();
+            const ytRaw = (ytEl?.value || "").trim();
+            const youtubeVideoId = extractYoutubeVideoId(ytRaw);
+
+            if (!name) {
+                showToast("⚠️ اسم الطبقة لا يمكن أن يكون فارغاً");
+                return;
+            }
+            if (!Number.isInteger(minAmount) || minAmount <= 0) {
+                showToast("⚠️ حدد مبلغ طبقة صحيح أكبر من 0");
+                return;
+            }
+            if (ytRaw && !youtubeVideoId) {
+                showToast("⚠️ رابط اليوتيوب غير صحيح");
+                return;
+            }
+
+            supportLayers[idx] = {
+                id: layerId,
+                name,
+                minAmount,
+                videoUrl: videoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                youtubeVideoId
+            };
+
+            saveSupportLayers(true);
+            showToast(`✅ تم حفظ إعدادات الطبقة "${name}" (${minAmount} د.ل)`);
+        }
+
+        function deleteSupportLayer(layerId) {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            supportLayers = supportLayers.filter((l) => l.id !== layerId);
+            saveSupportLayers(true);
+            showToast("🗑️ تم حذف الطبقة");
+        }
+
+        function resetSupportLayersToDefault() {
+            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            supportLayers = DEFAULT_SUPPORT_LAYERS.map((item) => Object.assign({}, item));
+            saveSupportLayers(true);
+            showToast("↩️ تمت استعادة الطبقات الافتراضية");
+        }
+
+        async function previewSupportLayer(layerId) {
+            const layer = supportLayers.find((l) => l.id === layerId);
+            if (!layer) return;
+            const testId = "layer_preview_" + Date.now();
+            const payload = stripDonorPhoneArtifacts({
+                id: testId,
+                alert_uid: testId,
+                db_id: 0,
+                is_manual_test: true,
+                review_status: "approved",
+                streamer_username: CORRECT_STREAMER_USER,
+                donor_name: `معاينة ${layer.name}`,
+                amount: layer.minAmount,
+                message: `فيديو الطبقة: ${layer.name} (من ${layer.minAmount} د.ل)`,
+                network: "libyana",
+                video_url: layer.videoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                youtube_video_id: layer.youtubeVideoId || "",
+                audio_settings: { muted: Boolean(isWidgetMuted), volume: Math.max(0, Math.min(1, widgetVolumeLevel)) },
+                created_at: new Date().toISOString()
+            });
+
+            if (isApiConfigured()) {
+                try {
+                    await fetch(`${API_BASE_URL}/api/alerts/test`, {
+                        method: "POST",
+                        headers: streamerApiHeaders(),
+                        body: JSON.stringify(payload)
+                    });
+                } catch (e) {}
+            }
+            if (isWidgetMode()) enqueueAlert(payload);
+            try {
+                if (broadcastChannel) {
+                    broadcastChannel.postMessage({ type: "LIVE_ALERT_DISPATCH", payload });
+                }
+            } catch (e) {}
+            showToast(`🎬 تم إرسال معاينة طبقة "${layer.name}" (${layer.minAmount} د.ل)`);
+        }
+
+        function renderSupportLayersUI() {
+            const container = document.getElementById("support-layers-list");
+            if (!container) return;
+            if (!supportLayers.length) {
+                container.innerHTML = `<div class="p-3 rounded-xl bg-white/5 text-center text-xs text-slate-400">لا توجد طبقات مضافة حالياً.</div>`;
+                return;
+            }
+            container.innerHTML = supportLayers.map((layer) => {
+                const ytUrl = layer.youtubeVideoId ? buildYoutubeWatchUrl(layer.youtubeVideoId) : "";
+                return `
+                    <div class="p-3 rounded-2xl bg-slate-900/80 border border-purple-400/25 space-y-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <input id="layer-name-${escapeHtml(layer.id)}" type="text" maxlength="30" value="${escapeHtml(layer.name)}" placeholder="اسم الطبقة" class="sm:col-span-4 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-white/15 text-white text-xs font-bold">
+                            <div class="sm:col-span-3 flex items-center gap-1">
+                                <input id="layer-amt-${escapeHtml(layer.id)}" type="number" min="1" max="9999" step="1" value="${Number(layer.minAmount) || 1}" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-purple-400/40 text-purple-200 text-xs font-black text-center">
+                                <span class="text-[11px] font-bold text-slate-400 shrink-0">د.ل</span>
+                            </div>
+                            <input id="layer-vid-${escapeHtml(layer.id)}" type="url" dir="ltr" value="${escapeHtml(layer.videoUrl || "")}" placeholder="رابط فيديو MP4" class="sm:col-span-5 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-white/15 text-white text-xs">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input id="layer-yt-${escapeHtml(layer.id)}" type="url" dir="ltr" value="${escapeHtml(ytUrl)}" placeholder="رابط يوتيوب (اختياري)" class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-xl bg-slate-950 border border-white/15 text-white text-xs">
+                            <button type="button" onclick="updateSupportLayer('${escapeHtml(layer.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[11px] cursor-pointer transition">
+                                💾 حفظ الطبقة
+                            </button>
+                            <button type="button" onclick="previewSupportLayer('${escapeHtml(layer.id)}')" class="px-3 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 font-bold text-[11px] cursor-pointer transition">
+                                ▶️ تجربة
+                            </button>
+                            <button type="button" onclick="deleteSupportLayer('${escapeHtml(layer.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/40 text-rose-200 font-bold text-[11px] cursor-pointer transition">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
 
         function normalizeAudioPayload(rawAudio) {
             if (!rawAudio || typeof rawAudio !== "object") return null;
@@ -776,6 +1076,7 @@
                 muted: Boolean(isWidgetMuted),
                 volume: Math.max(0, Math.min(1, widgetVolumeLevel))
             };
+            const matchedMedia = resolveMediaForDonationAmount(amount, activeLocalVideoUrl, activeYoutubeVideoId);
 
             const testPayload = stripDonorPhoneArtifacts({
                 id: testId,
@@ -788,8 +1089,9 @@
                 amount: amount,
                 message: message,
                 network: "libyana",
-                video_url: activeLocalVideoUrl,
-                youtube_video_id: activeYoutubeVideoId,
+                layer_name: matchedMedia.layerName,
+                video_url: matchedMedia.video_url,
+                youtube_video_id: matchedMedia.youtube_video_id,
                 audio_settings: audioSnapshot,
                 muted: audioSnapshot.muted,
                 volume: audioSnapshot.volume,
@@ -830,7 +1132,7 @@
             } catch (e) {}
 
             if (deliveredViaServer) {
-                showToast(`🧪 تم إرسال الدعم التجريبي عبر الخادم لرابط البث: ${donorName} (${amount} د.ل)`);
+                showToast(`🧪 تم إرسال الدعم التجريبي (${matchedMedia.layerName}) لرابط البث: ${donorName} (${amount} د.ل)`);
             } else {
                 showToast(`🧪 تم إرسال الدعم التجريبي محلياً (${donorName} - ${amount} د.ل)`);
             }
@@ -1806,6 +2108,7 @@
             if (!panel) return;
             if (show) {
                 syncStreamerPanelInputs();
+                renderSupportLayersUI();
                 updateYoutubeVideoStatusUI();
                 updateStreamerSoundUI();
                 updateWidgetAudioControlUI();
@@ -2255,11 +2558,12 @@
                 const copiedFlag = item.copied_code === true || Number(item.copied_code) === 1;
                 const copyLabel = copiedFlag ? "نسخ الكود: نعم" : "نسخ الكود: غير مؤكد";
                 const durationLabel = Number.isFinite(elapsedSec) && elapsedSec > 0 ? ` • مدة التفاعل: ${elapsedSec}ث` : "";
+                const matchedLayer = resolveMediaForDonationAmount(item.amount, item.video_url, item.youtube_video_id);
 
                 return `
                     <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/35 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div class="font-black text-white">${escapeHtml(item.donor_name || "داعم")} • <span class="text-emerald-300">${Number(item.amount) || 0} د.ل</span>${refCode ? ` • <span class="text-amber-300">${escapeHtml(refCode)}</span>` : ""}${senderDigits ? ` • <span class="text-sky-300">آخر 4 أرقام: ${escapeHtml(senderDigits)}</span>` : ""}</div>
+                            <div class="font-black text-white">${escapeHtml(item.donor_name || "داعم")} • <span class="text-emerald-300">${Number(item.amount) || 0} د.ل</span> • <span class="text-purple-300">${escapeHtml(matchedLayer.layerName)}</span>${refCode ? ` • <span class="text-amber-300">${escapeHtml(refCode)}</span>` : ""}${senderDigits ? ` • <span class="text-sky-300">آخر 4 أرقام: ${escapeHtml(senderDigits)}</span>` : ""}</div>
                             ${getStatusBadge("pending", item.alert_notified)}
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
@@ -2390,6 +2694,7 @@
             const messageWithRef = `${rawMessage} [${trackingCode}]`;
             const elapsedSeconds = transferModalOpenedAtMs ? Math.max(1, Math.round((Date.now() - transferModalOpenedAtMs) / 1000)) : 20;
             const alertUid = "alert_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+            const matchedMedia = resolveMediaForDonationAmount(amount, activeLocalVideoUrl, activeYoutubeVideoId);
 
             const record = {
                 id: alertUid,
@@ -2404,8 +2709,9 @@
                 copied_code: hasCopiedUssdCode ? 1 : 0,
                 elapsed_seconds: elapsedSeconds,
                 network: selectedNetwork,
-                video_url: activeLocalVideoUrl,
-                youtube_video_id: activeYoutubeVideoId,
+                layer_name: matchedMedia.layerName,
+                video_url: matchedMedia.video_url,
+                youtube_video_id: matchedMedia.youtube_video_id,
                 created_at: new Date().toISOString(),
                 review_status: "pending",
                 alert_notified: 0
@@ -2431,6 +2737,8 @@
                     const serverItem = Object.assign({}, record, data.item || {}, {
                         id: resolvedId,
                         alert_uid: resolvedUid,
+                        video_url: matchedMedia.video_url,
+                        youtube_video_id: matchedMedia.youtube_video_id,
                         review_status: "pending",
                         alert_notified: 0
                     });
@@ -2496,7 +2804,14 @@
                 }
 
                 const nextStatus = normalizedAction === "approve" ? "approved" : "rejected";
+                const matchedMedia = resolveMediaForDonationAmount(
+                    data.item.amount,
+                    data.item.video_url || activeLocalVideoUrl,
+                    data.item.youtube_video_id || activeYoutubeVideoId
+                );
                 const serverItem = Object.assign({}, data.item, {
+                    video_url: matchedMedia.video_url,
+                    youtube_video_id: matchedMedia.youtube_video_id,
                     review_status: nextStatus,
                     alert_notified: normalizedAction === "approve" ? 0 : data.item.alert_notified
                 });
@@ -2533,7 +2848,7 @@
                     });
                 }
                 showToast(normalizedAction === "approve"
-                    ? "✅ تم قبول الطلب ونقله إلى الداعمين المقبولين وإزالته من قائمة D1"
+                    ? `✅ تم قبول الطلب (${matchedMedia.layerName}) وإرساله للبث`
                     : "❌ تم رفض الطلب وإزالته من قائمة D1");
             } catch (error) {
                 showToast(`⚠️ ${error.message || "لم يتم تغيير الطلب في الخادم"}`);
@@ -2740,8 +3055,19 @@
             if (scrim) scrim.classList.add("hidden");
             if (card) card.classList.remove("hidden");
 
-            const ytId = extractYoutubeVideoId(current.youtube_video_id || activeYoutubeVideoId || "");
-            const localUrl = (current.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL).trim();
+            const matchedMedia = current.is_manual_test
+                ? {
+                    video_url: (current.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL).trim(),
+                    youtube_video_id: extractYoutubeVideoId(current.youtube_video_id || "")
+                }
+                : resolveMediaForDonationAmount(
+                    current.amount,
+                    current.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                    current.youtube_video_id || activeYoutubeVideoId || ""
+                );
+
+            const ytId = extractYoutubeVideoId(matchedMedia.youtube_video_id || "");
+            const localUrl = (matchedMedia.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL).trim();
 
             window.__alertHideTimer = setTimeout(() => finishCurrentAlert(), ALERT_MAX_DURATION_MS);
 
@@ -2787,6 +3113,11 @@
                         muted: Boolean(isWidgetMuted),
                         volume: Math.max(0, Math.min(1, widgetVolumeLevel))
                     };
+                    const matchedMedia = resolveMediaForDonationAmount(
+                        alert.amount,
+                        alert.video_url || activeLocalVideoUrl,
+                        alert.youtube_video_id || activeYoutubeVideoId
+                    );
 
                     enqueueAlert(stripDonorPhoneArtifacts({
                         id: stableId,
@@ -2799,8 +3130,8 @@
                         amount: alert.amount,
                         message: sanitizeAlertMessageForBroadcast(alert.message),
                         network: alert.network,
-                        video_url: alert.video_url || activeLocalVideoUrl,
-                        youtube_video_id: alert.youtube_video_id || activeYoutubeVideoId,
+                        video_url: matchedMedia.video_url,
+                        youtube_video_id: matchedMedia.youtube_video_id,
                         audio_settings: alertAudio,
                         muted: alertAudio.muted,
                         volume: alertAudio.volume,
@@ -2819,6 +3150,10 @@
                     if (event.data.type === "DONATIONS_UPDATED" && event.data.payload && Array.isArray(event.data.payload.items)) {
                         if (event.data.payload.forceTopRefresh) lastRenderedTopSignature = "";
                         syncDonationsState(event.data.payload.items);
+                    } else if (event.data.type === "SUPPORT_LAYERS_UPDATED" && event.data.payload && Array.isArray(event.data.payload.layers)) {
+                        supportLayers = sanitizeLayersList(event.data.payload.layers);
+                        safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
+                        renderSupportLayersUI();
                     } else if (event.data.type === "LIVE_ALERT_DISPATCH" && event.data.payload && isWidgetMode()) {
                         const incomingAudio = normalizeAudioPayload(event.data.payload.audio_settings || event.data.payload);
                         if (incomingAudio) {
@@ -2963,7 +3298,12 @@
                 toggleWidgetAudioMute,
                 setWidgetVolumeFromSlider,
                 toggleWidgetControlsCollapse,
-                sendTestDonationAlert
+                sendTestDonationAlert,
+                addSupportLayer,
+                updateSupportLayer,
+                deleteSupportLayer,
+                resetSupportLayersToDefault,
+                previewSupportLayer
             };
             Object.keys(handlers).forEach((name) => {
                 if (typeof handlers[name] === "function") {
@@ -2975,6 +3315,7 @@
         function initApp() {
             getOrCreateDeviceId();
             loadSavedYoutubeSettings();
+            loadSupportLayers();
 
             const params = getCombinedUrlParams();
             const urlYt = extractYoutubeVideoId(params.get("yt") || params.get("youtube_url") || params.get("v") || "");
@@ -2985,6 +3326,7 @@
 
             exposeGlobalButtonHandlers();
             bindButtonResilienceGuards();
+            renderSupportLayersUI();
             initRealtimeSync();
 
             if (isTopWidgetMode()) {
@@ -3071,3 +3413,8 @@
     </script>
 </body>
 </html>
+```[cite: 1]
+
+### الخطوات التالية
+1. ارفع `index.html` المحدّث إلى مستودع **GitHub Pages** (`cgtevil.github.io`)[cite: 1].
+2. افتح لوحة الستريمر وعدّل مبالغ الطبقات (`د.ل`) وروابط الفيديو الخاصة بكل طبقة، ثم جرّب زر **«تجربة»** بجانب أي طبقة للتأكد من ظهور الفيديو في رابط البث[cite: 1].
