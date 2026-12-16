@@ -153,7 +153,11 @@
             <div id="alert-video-scrim" class="hidden absolute inset-0 bg-gradient-to-b from-transparent via-black/45 to-transparent z-10"></div>
 
             <div class="absolute inset-0 px-5 flex flex-col items-center justify-center text-center z-20">
-                <div class="alert-stack-above-center flex flex-col items-center justify-center space-y-1">
+                <div class="alert-stack-above-center flex flex-col items-center justify-center space-y-1.5">
+                    <span id="alert-layer-badge" class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-xs font-black frameless-text-shadow">
+                        طبقة الدعم
+                    </span>
+
                     <div class="flex flex-wrap items-center justify-center gap-2.5 text-base sm:text-lg font-extrabold frameless-text-shadow">
                         <span id="alert-donor-name" class="text-white">داعم كريم</span>
                         <span class="text-amber-300">•</span>
@@ -924,6 +928,16 @@
             };
         }
 
+        function formatAlertLayerTag(alertObj, matchedMedia) {
+            if (alertObj && alertObj.layer_tag) return String(alertObj.layer_tag);
+            if (alertObj && alertObj.is_manual_test && alertObj.layer_name) {
+                return `طبقة: ${alertObj.layer_name}`;
+            }
+            const layerName = matchedMedia?.layerName || "التنبيه الافتراضي";
+            const rangeLabel = matchedMedia?.layerRangeLabel || "";
+            return rangeLabel ? `${layerName} • ${rangeLabel}` : layerName;
+        }
+
         function selectLayerForEditing(layerId) {
             if (layerId === "default") {
                 selectedLayerId = "default";
@@ -1080,6 +1094,8 @@
                     amount: 1,
                     message: "فيديو التنبيه الافتراضي للبث المباشر",
                     network: "libyana",
+                    layer_name: "التنبيه الافتراضي",
+                    layer_tag: "التنبيه الافتراضي • خارج نطاق الطبقات",
                     video_url: activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
                     youtube_video_id: activeYoutubeVideoId || "",
                     audio_settings: { muted: Boolean(isWidgetMuted), volume: Math.max(0, Math.min(1, widgetVolumeLevel)) },
@@ -1101,6 +1117,8 @@
                     amount: previewAmt,
                     message: `${layer.name} (${formatLayerAmountRange(layer)})`,
                     network: "libyana",
+                    layer_name: layer.name,
+                    layer_tag: `${layer.name} • ${formatLayerAmountRange(layer)}`,
                     video_url: layer.videoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
                     youtube_video_id: layer.youtubeVideoId || "",
                     audio_settings: { muted: Boolean(isWidgetMuted), volume: Math.max(0, Math.min(1, widgetVolumeLevel)) },
@@ -1455,6 +1473,7 @@
                 message: message,
                 network: "libyana",
                 layer_name: matchedMedia.layerName,
+                layer_tag: `${matchedMedia.layerName} • ${matchedMedia.layerRangeLabel}`,
                 video_url: matchedMedia.video_url,
                 youtube_video_id: matchedMedia.youtube_video_id,
                 audio_settings: audioSnapshot,
@@ -3055,6 +3074,7 @@
                 elapsed_seconds: elapsedSeconds,
                 network: selectedNetwork,
                 layer_name: matchedMedia.layerName,
+                layer_tag: `${matchedMedia.layerName} • ${matchedMedia.layerRangeLabel}`,
                 video_url: matchedMedia.video_url,
                 youtube_video_id: matchedMedia.youtube_video_id,
                 created_at: new Date().toISOString(),
@@ -3391,22 +3411,15 @@
             const localVideo = document.getElementById("alert-local-video");
             const ytFrame = document.getElementById("alert-youtube-frame");
             const scrim = document.getElementById("alert-video-scrim");
+            const layerBadgeEl = document.getElementById("alert-layer-badge");
             const nameEl = document.getElementById("alert-donor-name");
             const amountEl = document.getElementById("alert-amount");
             const msgEl = document.getElementById("alert-message");
 
-            if (widgetView) widgetView.classList.remove("hidden");
-            if (nameEl) nameEl.textContent = current.donor_name || "داعم";
-            if (amountEl) amountEl.textContent = current.amount || "10";
-            if (msgEl) msgEl.textContent = sanitizeAlertMessageForBroadcast(current.message);
-
-            if (localVideo) { localVideo.loop = false; localVideo.classList.add("hidden"); try { localVideo.pause(); } catch (e) {} }
-            if (ytFrame) { ytFrame.removeAttribute("src"); ytFrame.classList.add("hidden"); }
-            if (scrim) scrim.classList.add("hidden");
-            if (card) card.classList.remove("hidden");
-
             const matchedMedia = current.is_manual_test
                 ? {
+                    layerName: current.layer_name || "طبقة معاينة",
+                    layerRangeLabel: current.layer_tag || "",
                     video_url: (current.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL).trim(),
                     youtube_video_id: extractYoutubeVideoId(current.youtube_video_id || "")
                 }
@@ -3415,6 +3428,17 @@
                     current.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
                     current.youtube_video_id || activeYoutubeVideoId || ""
                 );
+
+            if (widgetView) widgetView.classList.remove("hidden");
+            if (layerBadgeEl) layerBadgeEl.textContent = formatAlertLayerTag(current, matchedMedia);
+            if (nameEl) nameEl.textContent = current.donor_name || "داعم";
+            if (amountEl) amountEl.textContent = current.amount || "10";
+            if (msgEl) msgEl.textContent = sanitizeAlertMessageForBroadcast(current.message);
+
+            if (localVideo) { localVideo.loop = false; localVideo.classList.add("hidden"); try { localVideo.pause(); } catch (e) {} }
+            if (ytFrame) { ytFrame.removeAttribute("src"); ytFrame.classList.add("hidden"); }
+            if (scrim) scrim.classList.add("hidden");
+            if (card) card.classList.remove("hidden");
 
             const ytId = extractYoutubeVideoId(matchedMedia.youtube_video_id || "");
             const localUrl = (matchedMedia.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL).trim();
@@ -3480,6 +3504,8 @@
                         amount: alert.amount,
                         message: sanitizeAlertMessageForBroadcast(alert.message),
                         network: alert.network,
+                        layer_name: matchedMedia.layerName,
+                        layer_tag: `${matchedMedia.layerName} • ${matchedMedia.layerRangeLabel}`,
                         video_url: matchedMedia.video_url,
                         youtube_video_id: matchedMedia.youtube_video_id,
                         audio_settings: alertAudio,
@@ -3737,14 +3763,3 @@
     </script>
 </body>
 </html>
-```[cite: 4]
-
-### خطوات التحقق بعد رفع الملف:
-1. ارفع النسخة المحدثة إلى GitHub Pages واضغط `Ctrl + F5` في لوحة التحكم، ثم اختر طبقة واضغط **حذف الطبقة** وتأكد من اختفاء الخانة مباشرة.
-2. افتح رابط التنبيه (`?widget=true`) في المتصفح أو مصدر المتصفح وأرسل تنبيهاً تجريبياً لتأكيد توقف الفيديو بعد انتهائه دون إعادة تشغيل.
-
-<ElicitationsGroup message="إذا احتجت لأي تعديل إضافي بعد تجربة النسخة الجديدة:">
-  <Elicitation label="الخانة ما زالت ظاهرة" query="بعد تحديث الملف، خانة الطبقة ما زالت ظاهرة عند الضغط على حذف طبقة، ما السبب؟"/>
-  <Elicitation label="الفيديو لا يزال يعيد" query="في صفحة الـ widget الفيديو لا يزال يعيد تشغيل نفسه، كيف نوقفه نهائياً؟"/>
-  <Elicitation label="تعديل شكل التنبيه" query="أريد تعديل مكان أو حجم النص فوق الفيديو في صفحة التنبيه."/>
-</ElicitationsGroup>
