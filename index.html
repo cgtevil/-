@@ -521,7 +521,7 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                        <input id="active-target-video-url" type="url" dir="ltr" placeholder="https://.../video.mp4" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-[#0d0b14] border border-white/10 text-white text-xs focus:border-amber-400 focus:outline-none">
+                        <input id="active-target-video-url" type="url" dir="ltr" placeholder="https://.../new_video.mp4" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-[#0d0b14] border border-white/10 text-white text-xs focus:border-amber-400 focus:outline-none">
                         <input id="active-target-yt-url" type="url" dir="ltr" placeholder="رابط يوتيوب (اختياري)" class="sm:col-span-5 px-3.5 py-2.5 rounded-xl bg-[#0d0b14] border border-white/10 text-white text-xs focus:border-amber-400 focus:outline-none">
                     </div>
 
@@ -698,6 +698,10 @@
     </div>
 
     <script>
+        // غيّر هذا الرابط إلى رابط المقطع الجديد الفعلي
+        const NEW_VIDEO_URL = "https://raw.githubusercontent.com/cgtevil/-/main/new_video.mp4";
+        const LEGACY_OLD_VIDEO_URL = "https://raw.githubusercontent.com/cgtevil/-/main/video.mp4";
+
         const API_BASE_URL = "https://cgtevil-donations-api.dis517226.workers.dev";
 
         const CORRECT_STREAMER_USER = "cgt_evil";
@@ -711,7 +715,7 @@
         const DEFAULT_LIBYANA_PHONE = "0944630534";
         const DEFAULT_ALMADAR_PHONE = "0917043842";
         const TARGET_WIDGET_URL = "https://cgtevil.github.io/-/?widget=true#/d/cgtevil";
-        const DEFAULT_LOCAL_VIDEO_URL = "https://raw.githubusercontent.com/cgtevil/-/main/video.mp4";
+        const DEFAULT_LOCAL_VIDEO_URL = NEW_VIDEO_URL;
         const DEFAULT_YOUTUBE_VIDEO_ID = "";
         const LOCAL_VIDEO_STORAGE_KEY = "cgtevil_alert_local_video_url";
         const YOUTUBE_VIDEO_STORAGE_KEY = "cgtevil_alert_youtube_video_id";
@@ -734,7 +738,7 @@
                 name: "طبقة 1",
                 minAmount: 3,
                 maxAmount: 50,
-                videoUrl: DEFAULT_LOCAL_VIDEO_URL,
+                videoUrl: NEW_VIDEO_URL,
                 youtubeVideoId: ""
             }
         ];
@@ -746,7 +750,7 @@
 
         let supportLayers = [];
         let selectedLayerId = "default";
-        let activeLocalVideoUrl = DEFAULT_LOCAL_VIDEO_URL;
+        let activeLocalVideoUrl = NEW_VIDEO_URL;
         let activeYoutubeVideoId = DEFAULT_YOUTUBE_VIDEO_ID;
         let wasCooldownActive = false;
         let selectedNetwork = "libyana";
@@ -778,6 +782,14 @@
         let widgetVolumeLevel = 1.0;
         let isWidgetMuted = false;
         let isSendingTestAlert = false;
+
+        function resolveNewVideoUrl(rawUrl) {
+            const clean = String(rawUrl || "").trim();
+            if (!clean || clean === LEGACY_OLD_VIDEO_URL) {
+                return NEW_VIDEO_URL;
+            }
+            return clean;
+        }
 
         function formatLayerAmountRange(layer) {
             const minAmt = Math.max(1, Math.round(Number(layer?.minAmount ?? layer?.min_amount ?? 1) || 1));
@@ -823,7 +835,7 @@
                         ? Math.max(minAmt, Math.round(rawMax))
                         : null;
                     const name = String(item.name || `طبقة ${idx + 1}`).trim().slice(0, 30) || `طبقة ${idx + 1}`;
-                    const videoUrl = String(item.videoUrl ?? item.video_url ?? "").trim();
+                    const videoUrl = resolveNewVideoUrl(item.videoUrl ?? item.video_url ?? NEW_VIDEO_URL);
                     const ytId = extractYoutubeVideoId(item.youtubeVideoId ?? item.youtube_video_id ?? "");
                     return {
                         id: String(item.id || item.tier_key || `layer_${idx + 1}_${minAmt}`).trim(),
@@ -839,12 +851,15 @@
         }
 
         function loadSupportLayers() {
-            const savedLocal = (safeStorageGet(LOCAL_VIDEO_STORAGE_KEY) || "").trim();
-            if (savedLocal) activeLocalVideoUrl = savedLocal;
+            const savedLocal = resolveNewVideoUrl(safeStorageGet(LOCAL_VIDEO_STORAGE_KEY));
+            activeLocalVideoUrl = savedLocal;
+            safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+
             try {
                 const raw = safeStorageGet(SUPPORT_LAYERS_STORAGE_KEY);
                 const parsed = raw ? JSON.parse(raw) : null;
                 supportLayers = sanitizeLayersList(parsed);
+                safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
             } catch (e) {
                 supportLayers = sanitizeLayersList(null);
             }
@@ -885,7 +900,7 @@
                             min_amount: l.minAmount,
                             max_amount: l.maxAmount ?? l.minAmount,
                             sort_order: idx,
-                            video_url: l.videoUrl || "",
+                            video_url: resolveNewVideoUrl(l.videoUrl || activeLocalVideoUrl),
                             youtube_video_id: l.youtubeVideoId || ""
                         }))
                     })
@@ -916,6 +931,7 @@
 
         function resolveMediaForDonationAmount(amount, explicitVideoUrl = "", explicitYtId = "") {
             const numericAmt = Number(amount) || 0;
+            const fallbackVideo = resolveNewVideoUrl(explicitVideoUrl || activeLocalVideoUrl || NEW_VIDEO_URL);
             const sortedDesc = supportLayers
                 .slice()
                 .sort((a, b) => Number(b.minAmount || 0) - Number(a.minAmount || 0));
@@ -930,21 +946,21 @@
 
             if (matchedLayer) {
                 const layerYt = extractYoutubeVideoId(matchedLayer.youtubeVideoId || "");
-                const layerVideo = String(matchedLayer.videoUrl || "").trim();
+                const layerVideo = resolveNewVideoUrl(matchedLayer.videoUrl || fallbackVideo);
                 return {
                     layerId: matchedLayer.id,
                     layerName: matchedLayer.name,
                     layerRangeLabel: formatLayerAmountRange(matchedLayer),
-                    video_url: layerVideo || explicitVideoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                    video_url: layerVideo,
                     youtube_video_id: layerYt || ""
                 };
             }
 
             return {
                 layerId: "default",
-                layerName: "التنبيه الافتراضي",
+                layerName: "المقطع الجديد",
                 layerRangeLabel: "خارج نطاق الطبقات",
-                video_url: explicitVideoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                video_url: fallbackVideo,
                 youtube_video_id: extractYoutubeVideoId(explicitYtId || activeYoutubeVideoId || "")
             };
         }
@@ -954,7 +970,7 @@
             if (alertObj && alertObj.is_manual_test && alertObj.layer_name) {
                 return `طبقة: ${alertObj.layer_name}`;
             }
-            const layerName = matchedMedia?.layerName || "التنبيه الافتراضي";
+            const layerName = matchedMedia?.layerName || "المقطع الجديد";
             const rangeLabel = matchedMedia?.layerRangeLabel || "";
             return rangeLabel ? `${layerName} • ${rangeLabel}` : layerName;
         }
@@ -983,10 +999,10 @@
 
             if (!activeLayer) {
                 selectedLayerId = "default";
-                if (badge) badge.textContent = "التنبيه الافتراضي (للمبالغ خارج نطاق الطبقات)";
+                if (badge) badge.textContent = "التنبيه الافتراضي (بالمقطع الجديد)";
                 if (deleteBtn) deleteBtn.classList.add("hidden");
                 if (customFields) customFields.classList.add("hidden");
-                if (vidInput) vidInput.value = activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL;
+                if (vidInput) vidInput.value = resolveNewVideoUrl(activeLocalVideoUrl);
                 if (ytInput) ytInput.value = buildYoutubeWatchUrl(activeYoutubeVideoId);
             } else {
                 if (badge) badge.textContent = `${activeLayer.name} (${formatLayerAmountRange(activeLayer)})`;
@@ -999,7 +1015,7 @@
                 if (nameInp) nameInp.value = activeLayer.name;
                 if (minInp) minInp.value = activeLayer.minAmount;
                 if (maxInp) maxInp.value = activeLayer.maxAmount ?? "";
-                if (vidInput) vidInput.value = activeLayer.videoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL;
+                if (vidInput) vidInput.value = resolveNewVideoUrl(activeLayer.videoUrl || activeLocalVideoUrl);
                 if (ytInput) ytInput.value = buildYoutubeWatchUrl(activeLayer.youtubeVideoId);
             }
             updateYoutubeVideoStatusUI();
@@ -1009,7 +1025,7 @@
             if (!isStreamerAuthenticated()) { openLoginModal(); return; }
             const vidInput = document.getElementById("active-target-video-url");
             const ytInput = document.getElementById("active-target-yt-url");
-            const nextVid = (vidInput?.value || "").trim() || DEFAULT_LOCAL_VIDEO_URL;
+            const nextVid = resolveNewVideoUrl(vidInput?.value || activeLocalVideoUrl || NEW_VIDEO_URL);
             const ytRaw = (ytInput?.value || "").trim();
             const nextYt = extractYoutubeVideoId(ytRaw);
 
@@ -1023,8 +1039,9 @@
                 activeYoutubeVideoId = nextYt;
                 safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
                 safeStorageSet(YOUTUBE_VIDEO_STORAGE_KEY, activeYoutubeVideoId);
+                preloadLocalVideo(activeLocalVideoUrl);
                 updateYoutubeVideoStatusUI();
-                showToast("✅ تم حفظ فيديو التنبيه الافتراضي");
+                showToast("✅ تم حفظ المقطع الجديد للتنبيه الافتراضي");
             } else {
                 const idx = supportLayers.findIndex((l) => l.id === selectedLayerId);
                 if (idx === -1) return;
@@ -1111,13 +1128,13 @@
                     is_manual_test: true,
                     review_status: "approved",
                     streamer_username: CORRECT_STREAMER_USER,
-                    donor_name: "معاينة التنبيه الافتراضي",
+                    donor_name: "معاينة المقطع الجديد",
                     amount: 1,
-                    message: "فيديو التنبيه الافتراضي للبث المباشر",
+                    message: "عرض المقطع الجديد للبث المباشر",
                     network: "libyana",
-                    layer_name: "التنبيه الافتراضي",
-                    layer_tag: "التنبيه الافتراضي • خارج نطاق الطبقات",
-                    video_url: activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                    layer_name: "المقطع الجديد",
+                    layer_tag: "المقطع الجديد • خارج نطاق الطبقات",
+                    video_url: resolveNewVideoUrl(activeLocalVideoUrl),
                     youtube_video_id: activeYoutubeVideoId || "",
                     audio_settings: { muted: Boolean(isWidgetMuted), volume: Math.max(0, Math.min(1, widgetVolumeLevel)) },
                     created_at: new Date().toISOString()
@@ -1140,7 +1157,7 @@
                     network: "libyana",
                     layer_name: layer.name,
                     layer_tag: `${layer.name} • ${formatLayerAmountRange(layer)}`,
-                    video_url: layer.videoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                    video_url: resolveNewVideoUrl(layer.videoUrl || activeLocalVideoUrl),
                     youtube_video_id: layer.youtubeVideoId || "",
                     audio_settings: { muted: Boolean(isWidgetMuted), volume: Math.max(0, Math.min(1, widgetVolumeLevel)) },
                     created_at: new Date().toISOString()
@@ -1160,7 +1177,7 @@
             try {
                 if (broadcastChannel) broadcastChannel.postMessage({ type: "LIVE_ALERT_DISPATCH", payload });
             } catch (e) {}
-            showToast("▶️ تم إرسال معاينة الطبقة إلى رابط البث");
+            showToast("▶️ تم إرسال معاينة المقطع الجديد إلى رابط البث");
         }
 
         function addSupportLayer() {
@@ -1175,7 +1192,7 @@
             const minAmount = Math.round(Number(minInput?.value || 0));
             const rawMax = String(maxInput?.value || "").trim();
             const maxAmount = rawMax ? Math.round(Number(rawMax)) : null;
-            const videoUrl = (vidInput?.value || "").trim();
+            const videoUrl = resolveNewVideoUrl(vidInput?.value || activeLocalVideoUrl);
             const ytRaw = (ytInput?.value || "").trim();
             const youtubeVideoId = extractYoutubeVideoId(ytRaw);
 
@@ -1193,7 +1210,7 @@
                 name,
                 minAmount,
                 maxAmount,
-                videoUrl: videoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                videoUrl,
                 youtubeVideoId
             };
             supportLayers.push(newLayer);
@@ -1215,7 +1232,7 @@
             supportLayers = DEFAULT_SUPPORT_LAYERS.map((item) => Object.assign({}, item));
             selectedLayerId = "default";
             saveSupportLayers(true);
-            showToast("↩️ تمت استعادة الطبقات الافتراضية");
+            showToast("↩️ تمت استعادة الطبقات الافتراضية بالمقطع الجديد");
         }
 
         async function saveAndPublishStudioChanges() {
@@ -1230,13 +1247,14 @@
         }
 
         function extractFileNameFromUrl(urlStr) {
-            if (!urlStr) return "video.mp4";
+            const cleanUrl = resolveNewVideoUrl(urlStr);
+            if (!cleanUrl) return "new_video.mp4";
             try {
-                const clean = String(urlStr).split("?")[0];
+                const clean = String(cleanUrl).split("?")[0];
                 const last = clean.split("/").filter(Boolean).pop();
-                return last || "video.mp4";
+                return last || "new_video.mp4";
             } catch (e) {
-                return "video.mp4";
+                return "new_video.mp4";
             }
         }
 
@@ -1247,14 +1265,14 @@
             const isDefaultSelected = selectedLayerId === "default";
             const defaultFileLabel = activeYoutubeVideoId
                 ? `YouTube: ${activeYoutubeVideoId}`
-                : extractFileNameFromUrl(activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL);
+                : extractFileNameFromUrl(activeLocalVideoUrl);
 
             const defaultCardHtml = `
                 <div onclick="selectLayerForEditing('default')" class="studio-layer-card ${isDefaultSelected ? "studio-layer-card-selected" : ""} rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-4 min-h-[126px]">
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <div class="text-sm font-black text-white">التنبيه الافتراضي</div>
-                            <div class="text-[11px] text-slate-400 mt-0.5">للمبالغ خارج نطاق الطبقات</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">يعرض المقطع الجديد للمبالغ خارج النطاق</div>
                         </div>
                         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black ${isDefaultSelected ? "bg-amber-400 text-slate-950" : "border border-white/25 text-transparent"}">✓</span>
                     </div>
@@ -1269,7 +1287,7 @@
                 const active = selectedLayerId === layer.id;
                 const fileLabel = layer.youtubeVideoId
                     ? `YouTube: ${layer.youtubeVideoId}`
-                    : extractFileNameFromUrl(layer.videoUrl || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL);
+                    : extractFileNameFromUrl(layer.videoUrl || activeLocalVideoUrl);
                 return `
                     <div onclick="selectLayerForEditing('${escapeHtml(layer.id)}')" class="studio-layer-card ${active ? "studio-layer-card-selected" : ""} rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-4 min-h-[126px]">
                         <div class="flex items-start justify-between gap-2">
@@ -1475,7 +1493,7 @@
             const donorName = (donorInput?.value || "").trim() || "داعم تجريبي";
             const parsedAmt = Number(amountInput?.value);
             const amount = Number.isFinite(parsedAmt) && parsedAmt > 0 ? Math.round(parsedAmt) : 25;
-            const message = (msgInput?.value || "").trim() || "اختبار تنبيه دعم مباشر على تيك توك!";
+            const message = (msgInput?.value || "").trim() || "اختبار تنبيه دعم مباشر بالمقطع الجديد!";
             const testId = "test_alert_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
 
             const audioSnapshot = {
@@ -2059,12 +2077,13 @@
 
         function preloadLocalVideo(url) {
             if (!isWidgetMode()) return;
+            const cleanUrl = resolveNewVideoUrl(url);
             const videoEl = document.getElementById("alert-local-video");
-            if (!videoEl || !url) return;
+            if (!videoEl || !cleanUrl) return;
             videoEl.loop = false;
-            if (videoEl.getAttribute("data-src") !== url) {
-                videoEl.setAttribute("data-src", url);
-                videoEl.src = url;
+            if (videoEl.getAttribute("data-src") !== cleanUrl) {
+                videoEl.setAttribute("data-src", cleanUrl);
+                videoEl.src = cleanUrl;
                 videoEl.load();
             } else if (videoEl.readyState === 0) {
                 videoEl.load();
@@ -2082,7 +2101,7 @@
             if (selectedLayerId === "default") {
                 statusEl.textContent = activeYoutubeVideoId
                     ? `يوتيوب الافتراضي: ${activeYoutubeVideoId}`
-                    : `الفيديو الافتراضي: ${extractFileNameFromUrl(activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL)}`;
+                    : `الفيديو الافتراضي: ${extractFileNameFromUrl(activeLocalVideoUrl)}`;
             } else {
                 const layer = supportLayers.find((l) => l.id === selectedLayerId);
                 if (layer) {
@@ -3333,9 +3352,10 @@
         }
 
         async function playLocalVideoFull(videoEl, videoUrl) {
-            if (!videoEl || !videoUrl) return false;
+            const cleanUrl = resolveNewVideoUrl(videoUrl);
+            if (!videoEl || !cleanUrl) return false;
             videoEl.loop = false;
-            videoEl.src = videoUrl;
+            videoEl.src = cleanUrl;
             videoEl.currentTime = 0;
 
             const targetVol = Math.max(0, Math.min(1, widgetVolumeLevel));
@@ -3421,12 +3441,12 @@
                 ? {
                     layerName: current.layer_name || "طبقة معاينة",
                     layerRangeLabel: current.layer_tag || "",
-                    video_url: (current.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL).trim(),
+                    video_url: resolveNewVideoUrl(current.video_url || activeLocalVideoUrl),
                     youtube_video_id: extractYoutubeVideoId(current.youtube_video_id || "")
                 }
                 : resolveMediaForDonationAmount(
                     current.amount,
-                    current.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL,
+                    current.video_url || activeLocalVideoUrl,
                     current.youtube_video_id || activeYoutubeVideoId || ""
                 );
 
@@ -3442,7 +3462,7 @@
             if (card) card.classList.remove("hidden");
 
             const ytId = extractYoutubeVideoId(matchedMedia.youtube_video_id || "");
-            const localUrl = (matchedMedia.video_url || activeLocalVideoUrl || DEFAULT_LOCAL_VIDEO_URL).trim();
+            const localUrl = resolveNewVideoUrl(matchedMedia.video_url || activeLocalVideoUrl);
 
             window.__alertHideTimer = setTimeout(() => finishCurrentAlert(), ALERT_MAX_DURATION_MS);
 
