@@ -4,7 +4,11 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 var DEFAULT_USER = "cgt_evil";
 var DEFAULT_PASS = "cgt_evil01";
 var DEFAULT_SECRET = "cgtevil-worker-secret-2026";
-var DEFAULT_VIDEO_URL = "https://raw.githubusercontent.com/cgtevil/-/main/video.mp4";
+
+// ضع هنا رابط المقطع الجديد الذي تريد عرضه بدلاً من المقطع الافتراضي القديم
+var NEW_DEFAULT_VIDEO_URL = "https://raw.githubusercontent.com/cgtevil/-/main/new_video.mp4";
+var DEFAULT_VIDEO_URL = NEW_DEFAULT_VIDEO_URL;
+
 var TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
 
 var CORS_HEADERS = {
@@ -249,10 +253,10 @@ function mapTierRow(row, fallbackUser = DEFAULT_USER) {
     id: row.id,
     tier_key: row.tier_key,
     streamer_username: row.streamer_username || fallbackUser,
-    name: row.name || "طبقة",
+    name: row.name || "طبقة جديدة",
     min_amount: Number(row.min_amount) || 0,
     max_amount: Number(row.max_amount) || 0,
-    video_url: row.video_url || "",
+    video_url: row.video_url || NEW_DEFAULT_VIDEO_URL,
     youtube_video_id: row.youtube_video_id || "",
     sort_order: Number(row.sort_order) || 0,
     created_at: row.created_at,
@@ -271,7 +275,21 @@ async function getTiersForStreamer(db, streamerUsername) {
 }
 __name(getTiersForStreamer, "getTiersForStreamer");
 
-async function resolveTierMediaForAmount(db, streamerUsername, amount, fallbackVideoUrl = "", fallbackYtId = "") {
+async function resolveTierMediaForAmount(db, streamerUsername, amount, explicitVideoUrl = "", explicitYtId = "") {
+  const cleanExplicitVideo = String(explicitVideoUrl || "").trim();
+  const cleanExplicitYt = String(explicitYtId || "").trim();
+
+  // إذا تم إرسال مقطع جديد صريح في الطلب، نعتمده مباشرة
+  if (cleanExplicitYt || cleanExplicitVideo) {
+    return {
+      matched: true,
+      tier_key: "custom_media",
+      layer_name: "مقطع جديد مخصص",
+      video_url: cleanExplicitVideo || NEW_DEFAULT_VIDEO_URL,
+      youtube_video_id: cleanExplicitYt
+    };
+  }
+
   const numericAmt = Number(amount) || 0;
   const tiers = await getTiersForStreamer(db, streamerUsername);
   const matched = tiers.find((t) => {
@@ -279,19 +297,25 @@ async function resolveTierMediaForAmount(db, streamerUsername, amount, fallbackV
     const maxVal = Number(t.max_amount) > 0 ? Number(t.max_amount) : Infinity;
     return numericAmt >= minVal && numericAmt <= maxVal;
   });
+
   if (matched) {
     const tierYt = String(matched.youtube_video_id || "").trim();
     const tierVideo = String(matched.video_url || "").trim();
     return {
+      matched: true,
+      tier_key: matched.tier_key,
       layer_name: matched.name,
-      video_url: tierVideo || String(fallbackVideoUrl || "").trim() || DEFAULT_VIDEO_URL,
-      youtube_video_id: tierYt || ""
+      video_url: tierYt ? "" : (tierVideo || NEW_DEFAULT_VIDEO_URL),
+      youtube_video_id: tierYt
     };
   }
+
   return {
-    layer_name: "التنبيه الافتراضي",
-    video_url: String(fallbackVideoUrl || "").trim() || DEFAULT_VIDEO_URL,
-    youtube_video_id: String(fallbackYtId || "").trim()
+    matched: false,
+    tier_key: "",
+    layer_name: "المقطع الجديد",
+    video_url: NEW_DEFAULT_VIDEO_URL,
+    youtube_video_id: ""
   };
 }
 __name(resolveTierMediaForAmount, "resolveTierMediaForAmount");
@@ -299,6 +323,9 @@ __name(resolveTierMediaForAmount, "resolveTierMediaForAmount");
 function mapDonationRow(row, fallbackUser = DEFAULT_USER, audioSettings = null) {
   const isTest = Number(row.is_test) === 1;
   const resolvedAudio = audioSettings ? normalizeAudioSettings(audioSettings) : null;
+  const ytId = String(row.youtube_video_id || "").trim();
+  const resolvedVideoUrl = ytId ? "" : (String(row.video_url || "").trim() || NEW_DEFAULT_VIDEO_URL);
+
   return {
     id: row.id,
     alert_uid: row.alert_uid,
@@ -312,8 +339,8 @@ function mapDonationRow(row, fallbackUser = DEFAULT_USER, audioSettings = null) 
     copied_code: Number(row.copied_code) || 0,
     elapsed_seconds: Number(row.elapsed_seconds) || 0,
     network: row.network === "almadar" ? "almadar" : "libyana",
-    video_url: row.video_url || "",
-    youtube_video_id: row.youtube_video_id || "",
+    video_url: resolvedVideoUrl,
+    youtube_video_id: ytId,
     review_status: row.review_status || "pending",
     alert_notified: Number(row.alert_notified) || 0,
     is_manual_test: isTest,
@@ -404,6 +431,7 @@ var worker_default = {
           ok: true,
           service: "cgtevil-donations-api",
           user: expectedUser,
+          default_video_url: NEW_DEFAULT_VIDEO_URL,
           hasDb: Boolean(env.DB),
           timestamp: new Date().toISOString()
         });
@@ -437,11 +465,13 @@ var worker_default = {
           await env.DB.prepare("DELETE FROM tiers WHERE streamer_username = ?").bind(targetStreamer).run();
           for (let i = 0; i < body.tiers.length; i++) {
             const t = body.tiers[i] || {};
-            const name2 = String(t.name || `طبقة ${i + 1}`).trim().slice(0, 60);
+            const name2 = String(t.name || `طبقة جديدة ${i + 1}`).trim().slice(0, 60);
             const minAmount2 = Math.max(0, Math.round(Number(t.min_amount ?? t.min ?? 0) || 0));
             const maxAmount2 = Math.max(minAmount2, Math.round(Number(t.max_amount ?? t.max ?? minAmount2) || minAmount2));
-            const videoUrl2 = String(t.video_url ?? t.videoUrl ?? "").trim().slice(0, 300);
             const youtubeVideoId2 = String(t.youtube_video_id ?? t.youtubeVideoId ?? "").trim().slice(0, 30);
+            const videoUrl2 = youtubeVideoId2
+              ? ""
+              : (String(t.video_url ?? t.videoUrl ?? "").trim().slice(0, 300) || NEW_DEFAULT_VIDEO_URL);
             const sortOrder2 = Number.isFinite(Number(t.sort_order)) ? Math.round(Number(t.sort_order)) : i;
             const tierKey2 = String(
               t.tier_key || t.id || `tier_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`
@@ -479,8 +509,10 @@ var worker_default = {
         if (!Number.isFinite(minAmount) || !Number.isFinite(maxAmount) || minAmount < 0 || maxAmount < minAmount) {
           return jsonResponse({ ok: false, error: "نطاق المبالغ غير صحيح" }, 400);
         }
-        const videoUrl = String(body.video_url ?? body.videoUrl ?? "").trim().slice(0, 300);
         const youtubeVideoId = String(body.youtube_video_id ?? body.youtubeVideoId ?? "").trim().slice(0, 30);
+        const videoUrl = youtubeVideoId
+          ? ""
+          : (String(body.video_url ?? body.videoUrl ?? "").trim().slice(0, 300) || NEW_DEFAULT_VIDEO_URL);
         const sortOrder = Number.isFinite(Number(body.sort_order)) ? Math.round(Number(body.sort_order)) : 0;
         const tierKey = String(
           body.tier_key || body.id || `tier_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
@@ -585,7 +617,7 @@ var worker_default = {
         const donorName = String(body.donor_name || "داعم تجريبي").trim().slice(0, 40) || "داعم تجريبي";
         const parsedAmt = Number(body.amount);
         const amount = Number.isFinite(parsedAmt) && parsedAmt > 0 ? Math.min(999999, Math.round(parsedAmt)) : 25;
-        const message = String(body.message || "اختبار تنبيه دعم مباشر!").trim().slice(0, 140);
+        const message = String(body.message || "اختبار تنبيه بمقطع جديد!").trim().slice(0, 140);
         const network = body.network === "almadar" ? "almadar" : "libyana";
         const alertUid = String(
           body.alert_uid || body.id || `test_alert_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
@@ -598,8 +630,10 @@ var worker_default = {
           body.video_url,
           body.youtube_video_id
         );
-        const videoUrl = String(body.video_url || resolvedMedia.video_url || "").trim().slice(0, 300);
-        const youtubeVideoId = String(body.youtube_video_id || resolvedMedia.youtube_video_id || "").trim().slice(0, 30);
+        const youtubeVideoId = String(resolvedMedia.youtube_video_id || "").trim().slice(0, 30);
+        const videoUrl = youtubeVideoId
+          ? ""
+          : String(resolvedMedia.video_url || NEW_DEFAULT_VIDEO_URL).trim().slice(0, 300);
         const createdAt = new Date().toISOString();
 
         await env.DB.prepare(`
@@ -625,6 +659,7 @@ var worker_default = {
         const mapped = created ? mapDonationRow(created, targetStreamer, audio) : null;
         if (mapped) {
           mapped.layer_name = resolvedMedia.layer_name;
+          mapped.tier_key = resolvedMedia.tier_key;
         }
         return jsonResponse(
           {
@@ -725,8 +760,10 @@ var worker_default = {
           body.video_url,
           body.youtube_video_id
         );
-        const videoUrl = String(body.video_url || resolvedMedia.video_url || "").trim().slice(0, 300);
-        const youtubeVideoId = String(body.youtube_video_id || resolvedMedia.youtube_video_id || "").trim().slice(0, 30);
+        const youtubeVideoId = String(resolvedMedia.youtube_video_id || "").trim().slice(0, 30);
+        const videoUrl = youtubeVideoId
+          ? ""
+          : String(resolvedMedia.video_url || NEW_DEFAULT_VIDEO_URL).trim().slice(0, 300);
         const createdAt = body.created_at ? String(body.created_at).slice(0, 40) : new Date().toISOString();
 
         await env.DB.prepare(`
@@ -809,17 +846,15 @@ var worker_default = {
         await env.DB.prepare(`
           UPDATE donations
           SET review_status = ?, alert_notified = ?, reviewed_at = ?,
-              video_url = CASE WHEN ? != '' THEN ? ELSE video_url END,
-              youtube_video_id = CASE WHEN ? != '' THEN ? ELSE youtube_video_id END
+              video_url = ?,
+              youtube_video_id = ?
           WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)
         `).bind(
           nextStatus,
           nextNotified,
           reviewedAt,
-          resolvedMedia.video_url,
-          resolvedMedia.video_url,
-          resolvedMedia.youtube_video_id,
-          resolvedMedia.youtube_video_id,
+          resolvedMedia.youtube_video_id ? "" : (resolvedMedia.video_url || NEW_DEFAULT_VIDEO_URL),
+          resolvedMedia.youtube_video_id || "",
           expectedUser,
           uid,
           uid
