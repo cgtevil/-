@@ -1,4 +1,6 @@
 const DEFAULT_USER = "cgt_evil";
+const DEFAULT_PASS = "cgt_evil01";
+const DEFAULT_SECRET = "cgtevil-worker-secret-2026";
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
 
 const CORS_HEADERS = {
@@ -92,9 +94,8 @@ async function verifyToken(token, secret, expectedSub = DEFAULT_USER) {
 async function getVerifiedStreamerPayload(request, env) {
   const authHeader = request.headers.get("Authorization") || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  const secret = String(env.JWT_SECRET || "");
-  const expectedUser = String(env.STREAMER_USER || DEFAULT_USER).trim();
-  if (!secret || secret.length < 32) return null;
+  const secret = DEFAULT_SECRET;
+  const expectedUser = DEFAULT_USER;
   return await verifyToken(token, secret, expectedUser);
 }
 
@@ -155,21 +156,10 @@ async function ensureSchema(db) {
       min_amount INTEGER NOT NULL,
       max_amount INTEGER NOT NULL,
       sort_order INTEGER DEFAULT 0,
-      video_url TEXT DEFAULT '',
-      youtube_video_id TEXT DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )
   `).run();
-
-  const tierCols = await db.prepare("PRAGMA table_info(tiers)").all();
-  const existingTierCols = new Set((tierCols.results || []).map((c) => c.name));
-  if (!existingTierCols.has("video_url")) {
-    await db.prepare("ALTER TABLE tiers ADD COLUMN video_url TEXT DEFAULT ''").run();
-  }
-  if (!existingTierCols.has("youtube_video_id")) {
-    await db.prepare("ALTER TABLE tiers ADD COLUMN youtube_video_id TEXT DEFAULT ''").run();
-  }
 }
 
 function normalizeAudioSettings(raw) {
@@ -274,8 +264,6 @@ function mapTierRow(row, fallbackUser = DEFAULT_USER) {
     min_amount: Number(row.min_amount) || 0,
     max_amount: Number(row.max_amount) || 0,
     sort_order: Number(row.sort_order) || 0,
-    video_url: row.video_url || "",
-    youtube_video_id: row.youtube_video_id || "",
     created_at: row.created_at,
     updated_at: row.updated_at
   };
@@ -303,22 +291,14 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method.toUpperCase();
-    const expectedUser = String(env.STREAMER_USER || DEFAULT_USER).trim();
+    const expectedUser = DEFAULT_USER;
 
     try {
       if (path === "/api/auth/login" && method === "POST") {
         const body = await request.json().catch(() => ({}));
         const username = String(body.username || "").trim();
         const password = String(body.password || "");
-        const expectedPass = String(env.STREAMER_PASS || "");
-        const jwtSecret = String(env.JWT_SECRET || "");
-
-        if (!expectedPass || !jwtSecret || jwtSecret.length < 32) {
-          return jsonResponse(
-            { ok: false, error: "إعدادات الأمان غير مكتملة: أضف STREAMER_PASS وJWT_SECRET (32 حرفاً على الأقل) في Worker Settings > Variables and Secrets." },
-            503
-          );
-        }
+        const expectedPass = DEFAULT_PASS;
 
         if (username !== expectedUser || password !== expectedPass) {
           return jsonResponse(
@@ -329,7 +309,7 @@ export default {
 
         const nowSec = Math.floor(Date.now() / 1000);
         const expSec = nowSec + TOKEN_TTL_SECONDS;
-        const secret = jwtSecret;
+        const secret = DEFAULT_SECRET;
         const token = await signToken(
           { sub: expectedUser, role: "streamer", iat: nowSec, exp: expSec },
           secret
@@ -411,23 +391,9 @@ export default {
             ).trim().slice(0, 100);
 
             await env.DB.prepare(`
-              INSERT INTO tiers (
-                tier_key, streamer_username, name, min_amount, max_amount,
-                sort_order, video_url, youtube_video_id, created_at, updated_at
-              )
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `).bind(
-              tierKey,
-              targetStreamer,
-              name,
-              minAmount,
-              maxAmount,
-              sortOrder,
-              String(t.video_url || "").trim().slice(0, 1000),
-              String(t.youtube_video_id || "").trim().slice(0, 100),
-              nowIso,
-              nowIso
-            ).run();
+              INSERT INTO tiers (tier_key, streamer_username, name, min_amount, max_amount, sort_order, created_at, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            `).bind(tierKey, targetStreamer, name, minAmount, maxAmount, sortOrder, nowIso, nowIso).run();
           }
 
           const rows = await env.DB.prepare(`
@@ -453,19 +419,13 @@ export default {
         ).trim().slice(0, 100);
 
         await env.DB.prepare(`
-          INSERT INTO tiers (
-            tier_key, streamer_username, name, min_amount, max_amount,
-            sort_order, video_url, youtube_video_id, created_at, updated_at
-          )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO tiers (tier_key, streamer_username, name, min_amount, max_amount, sort_order, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(tier_key) DO UPDATE SET
-            streamer_username = excluded.streamer_username,
             name = excluded.name,
             min_amount = excluded.min_amount,
             max_amount = excluded.max_amount,
             sort_order = excluded.sort_order,
-            video_url = excluded.video_url,
-            youtube_video_id = excluded.youtube_video_id,
             updated_at = excluded.updated_at
         `).bind(
           tierKey,
@@ -474,8 +434,6 @@ export default {
           Math.round(minAmount),
           Math.round(maxAmount),
           sortOrder,
-          String(body.video_url || "").trim().slice(0, 1000),
-          String(body.youtube_video_id || "").trim().slice(0, 100),
           nowIso,
           nowIso
         ).run();
