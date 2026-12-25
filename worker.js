@@ -42,7 +42,6 @@ function sanitizeVideoUrl(rawUrl, fallback = NEW_DEFAULT_VIDEO_URL) {
   if (!clean) return fallback;
   if (clean === LEGACY_OLD_VIDEO_URL) return NEW_DEFAULT_VIDEO_URL;
 
-  // دعم اسم ملف مباشر من مستودع GitHub (مثال: video2.mp4 أو folder/clip.mp4)
   if (!/^https?:\/\//i.test(clean) && !clean.startsWith("/")) {
     const relPath = clean.replace(/^(\.\/|blob\/main\/|raw\/main\/)/, "");
     if (/^[a-zA-Z0-9._/-]+\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(relPath)) {
@@ -96,10 +95,12 @@ function resolveMediaInput(sourceObj = {}, fallbackVideoUrl = NEW_DEFAULT_VIDEO_
     return { youtube_video_id: "", video_url: "", has_explicit_media: false };
   }
 
+  const normalized = sanitizeVideoUrl(trimmedVideo, fallbackVideoUrl);
+  const isDefault = normalized === NEW_DEFAULT_VIDEO_URL || normalized === LEGACY_OLD_VIDEO_URL;
   return {
     youtube_video_id: "",
-    video_url: sanitizeVideoUrl(trimmedVideo, fallbackVideoUrl),
-    has_explicit_media: true
+    video_url: normalized,
+    has_explicit_media: !isDefault
   };
 }
 
@@ -297,17 +298,6 @@ async function getTiersForStreamer(db, streamerUsername) {
 async function resolveTierMediaForAmount(db, streamerUsername, amount, body = {}) {
   const explicitMedia = resolveMediaInput(body, NEW_DEFAULT_VIDEO_URL);
   const requestedTierKey = String(body.tier_key || body.tierKey || "").trim();
-
-  if (explicitMedia.has_explicit_media) {
-    return {
-      matched: true,
-      tier_key: requestedTierKey || "custom_media",
-      layer_name: "مقطع مخصص",
-      video_url: explicitMedia.youtube_video_id ? "" : explicitMedia.video_url,
-      youtube_video_id: explicitMedia.youtube_video_id
-    };
-  }
-
   const tiers = (await getTiersForStreamer(db, streamerUsername)).filter((t) => t.enabled !== false);
 
   if (requestedTierKey) {
@@ -325,7 +315,6 @@ async function resolveTierMediaForAmount(db, streamerUsername, amount, body = {}
   }
 
   const numericAmt = Number(amount) || 0;
-  // نفضل الطبقات المحددة بنطاق (min..max) أولاً ثم الطبقات المفتوحة
   const boundedTiers = tiers.filter((t) => t.max_amount !== null && Number(t.max_amount) > 0);
   const openTiers = tiers.filter((t) => !(t.max_amount !== null && Number(t.max_amount) > 0));
 
@@ -341,6 +330,16 @@ async function resolveTierMediaForAmount(db, streamerUsername, amount, body = {}
       layer_name: matched.name,
       video_url: ytId ? "" : sanitizeVideoUrl(matched.video_url),
       youtube_video_id: ytId
+    };
+  }
+
+  if (explicitMedia.has_explicit_media) {
+    return {
+      matched: true,
+      tier_key: requestedTierKey || "custom_media",
+      layer_name: "مقطع مخصص",
+      video_url: explicitMedia.youtube_video_id ? "" : explicitMedia.video_url,
+      youtube_video_id: explicitMedia.youtube_video_id
     };
   }
 
@@ -614,10 +613,26 @@ export default {
         const uid = decodeURIComponent(reviewMatch[1]);
         const nextStatus = reviewMatch[2] === "approve" ? "approved" : "rejected";
         const nowIso = new Date().toISOString();
-        await env.DB.prepare(`
-          UPDATE donations SET review_status = ?, alert_notified = 0, reviewed_at = ?
-          WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)
-        `).bind(nextStatus, nowIso, expectedUser, uid, uid).run();
+
+        if (nextStatus === "approved") {
+          const existingRow = await getDonationByUidOrId(env.DB, expectedUser, uid);
+          if (existingRow) {
+            const resolved = await resolveTierMediaForAmount(env.DB, expectedUser, existingRow.amount, { tier_key: existingRow.tier_key });
+            const ytId = String(resolved.youtube_video_id || "").trim().slice(0, 30);
+            const vUrl = ytId ? "" : sanitizeVideoUrl(resolved.video_url);
+            await env.DB.prepare(`
+              UPDATE donations
+              SET review_status = ?, alert_notified = 0, reviewed_at = ?, tier_key = ?, video_url = ?, youtube_video_id = ?
+              WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)
+            `).bind(nextStatus, nowIso, resolved.tier_key || "", vUrl, ytId, expectedUser, uid, uid).run();
+          }
+        } else {
+          await env.DB.prepare(`
+            UPDATE donations SET review_status = ?, alert_notified = 0, reviewed_at = ?
+            WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)
+          `).bind(nextStatus, nowIso, expectedUser, uid, uid).run();
+        }
+
         const updated = await getDonationByUidOrId(env.DB, expectedUser, uid);
         return jsonResponse({ ok: true, item: updated ? mapDonationRow(updated, expectedUser) : null });
       }
@@ -637,7 +652,10 @@ export default {
       if (delMatch && method === "DELETE") {
         if (!await isAuthorizedStreamer(request, env)) return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         const uid = decodeURIComponent(delMatch[1]);
-        await env.DB.prepare("DELETE FROM donations WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)").bind(expectedUser, uid, uid).run();
+        await env.DB.prepare(`
+          DELETE FROM donations
+          WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)
+        `).bind(expectedUser, uid, uid).run();
         return jsonResponse({ ok: true, deleted: uid });
       }
 
