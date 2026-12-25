@@ -1402,7 +1402,8 @@
         async function saveAndPublishStudioChanges() {
             if (!isStreamerAuthenticated()) { openLoginModal(); return; }
             saveActiveTargetMedia(true);
-            if (selectedLayerId === "default") saveSupportLayers(true);
+            if (selectedLayerId === "default") saveSupportLayers(true, false);
+            await syncLayersToServer(supportLayers);
             await syncWidgetAudioSettingsToServer();
             await fetchDonationsFromDb(true);
             showToast("⬆️ تم حفظ ونشر التغييرات على البث");
@@ -2418,12 +2419,14 @@
             const trackingCode = pendingTrackingCode || generateTrackingCode(selectedNetwork);
             const alertUid = "alert_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7);
             const matchedMedia = resolveMediaForDonationAmount(check.amount, activeLocalVideoUrl, activeYoutubeVideoId);
+            const tierKey = matchedMedia.layerId && matchedMedia.layerId !== "default" ? matchedMedia.layerId : "";
             const record = {
                 id: alertUid, alert_uid: alertUid, streamer_username: CORRECT_STREAMER_USER, device_id: getOrCreateDeviceId(),
                 donor_name: nameCheck.name, amount: check.amount,
                 message: `${(document.getElementById("input-donor-message").value || "").trim() || "دعم مباشر للبث!"} [${trackingCode}]`,
                 tracking_code: trackingCode, sender_last_digits: digits, copied_code: hasCopiedUssdCode ? 1 : 0,
-                network: selectedNetwork, layer_name: matchedMedia.layerName, video_url: matchedMedia.video_url,
+                network: selectedNetwork, tier_key: tierKey, layer_name: matchedMedia.layerName,
+                video_url: matchedMedia.youtube_video_id ? "" : matchedMedia.video_url,
                 youtube_video_id: matchedMedia.youtube_video_id, created_at: new Date().toISOString(), review_status: "pending", alert_notified: 0
             };
             const res = await fetch(`${API_BASE_URL}/api/donations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(record) });
@@ -2484,14 +2487,24 @@
         }
         async function playLocalVideoFull(videoEl, videoUrl) {
             const cleanUrl = resolveNewVideoUrl(videoUrl);
-            videoEl.loop = false; videoEl.src = cleanUrl; videoEl.currentTime = 0;
-            videoEl.volume = Math.max(0, Math.min(1, widgetVolumeLevel)); videoEl.muted = Boolean(isWidgetMuted);
+            videoEl.loop = false;
+            videoEl.pause();
+            videoEl.setAttribute("data-src", cleanUrl);
+            videoEl.src = cleanUrl;
+            videoEl.load();
+            videoEl.currentTime = 0;
+            videoEl.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
+            videoEl.muted = Boolean(isWidgetMuted);
             videoEl.classList.remove("hidden");
             return new Promise((resolve) => {
                 let doneFlag = false;
                 const finish = (ok) => { if (!doneFlag) { doneFlag = true; resolve(ok); } };
-                videoEl.onended = () => finish(true); videoEl.onerror = () => finish(false);
-                videoEl.play().catch(async () => { videoEl.muted = true; try { await videoEl.play(); } catch (e) { finish(false); } });
+                videoEl.onended = () => finish(true);
+                videoEl.onerror = () => finish(false);
+                videoEl.play().catch(async () => {
+                    videoEl.muted = true;
+                    try { await videoEl.play(); } catch (e) { finish(false); }
+                });
             });
         }
         async function processNextAlert() {
@@ -2538,8 +2551,24 @@
                     if (!alert || alert.review_status === "rejected") return;
                     const sid = String(alert.alert_uid || alert.id || "").trim();
                     if (!sid || seenWidgetAlertIds.has(sid)) return;
-                    const matched = resolveMediaForDonationAmount(alert.amount, alert.video_url || activeLocalVideoUrl, alert.youtube_video_id || activeYoutubeVideoId);
-                    enqueueAlert(Object.assign({}, alert, { id: sid, alert_uid: sid, manual_approval_token: `server-approved-${sid}`, video_url: matched.video_url, youtube_video_id: matched.youtube_video_id, review_status: "approved" }));
+                    const serverYt = extractYoutubeVideoId(alert.youtube_video_id || "");
+                    const serverVideo = serverYt ? "" : String(alert.video_url || "").trim();
+                    const matched = (serverYt || serverVideo)
+                        ? {
+                            layerName: alert.layer_name || "طبقة الدعم",
+                            video_url: resolveNewVideoUrl(serverVideo),
+                            youtube_video_id: serverYt
+                          }
+                        : resolveMediaForDonationAmount(alert.amount, activeLocalVideoUrl, activeYoutubeVideoId);
+                    enqueueAlert(Object.assign({}, alert, {
+                        id: sid,
+                        alert_uid: sid,
+                        manual_approval_token: `server-approved-${sid}`,
+                        layer_name: alert.layer_name || matched.layerName,
+                        video_url: matched.youtube_video_id ? "" : matched.video_url,
+                        youtube_video_id: matched.youtube_video_id,
+                        review_status: "approved"
+                    }));
                 });
             } catch (e) {}
         }
