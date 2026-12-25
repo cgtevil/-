@@ -37,6 +37,10 @@
             background: rgba(245, 158, 11, 0.08);
             border: 1.5px solid #fbbf24;
         }
+        .studio-layer-card-overlap {
+            border-color: rgba(245, 158, 11, 0.75);
+            box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+        }
         .studio-nav-item {
             display: flex; align-items: center; justify-content: space-between;
             width: 100%; padding: 10px 14px; border-radius: 12px;
@@ -269,7 +273,10 @@
                         </label>
                     </div>
                     <div class="text-right">
-                        <h3 class="text-xl sm:text-2xl font-black text-white">استوديو تنبيهات الدعم</h3>
+                        <div class="flex items-center justify-end gap-2">
+                            <span id="studio-d1-status-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-bold">D1 متصل</span>
+                            <h3 class="text-xl sm:text-2xl font-black text-white">استوديو تنبيهات الدعم</h3>
+                        </div>
                         <p class="text-xs text-slate-400">إدارة احترافية للطبقات وجلب مباشر من GitHub (@cgt_evil).</p>
                     </div>
                 </div>
@@ -321,7 +328,10 @@
                         <div class="flex items-start gap-3">
                             <span class="w-7 h-7 rounded-full bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
                             <div>
-                                <h4 class="text-sm font-black text-white">إدارة طبقات الدعم</h4>
+                                <div class="flex items-center gap-2">
+                                    <h4 class="text-sm font-black text-white">إدارة طبقات الدعم</h4>
+                                    <span id="studio-layers-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 font-black">0 طبقة</span>
+                                </div>
                                 <p class="text-[11px] text-slate-400">حدّد نطاق <strong>من</strong> و<strong>إلى</strong> (أو اترك <strong>إلى</strong> فارغاً للحد المفتوح)، فعّل/عطّل الطبقات، وتحقّق من عدم وجود تعارض.</p>
                             </div>
                         </div>
@@ -392,22 +402,34 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                        <input id="active-target-video-url" type="url" dir="ltr" placeholder="https://raw.githubusercontent.com/cgtevil/-/main/new_video.mp4" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-[#0d0b14] border border-white/10 text-white text-xs focus:border-amber-400 focus:outline-none">
+                        <input id="active-target-video-url" type="url" dir="ltr" oninput="updateStudioInlinePreview()" placeholder="https://raw.githubusercontent.com/cgtevil/-/main/new_video.mp4" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-[#0d0b14] border border-white/10 text-white text-xs focus:border-amber-400 focus:outline-none">
                         <input id="active-target-yt-url" type="url" dir="ltr" placeholder="رابط يوتيوب (اختياري)" class="sm:col-span-5 px-3.5 py-2.5 rounded-xl bg-[#0d0b14] border border-white/10 text-white text-xs focus:border-amber-400 focus:outline-none">
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div id="youtube-video-status" class="text-[11px] text-emerald-300 font-semibold truncate max-w-md"></div>
                         <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="toggleStudioInlinePreview()" class="px-3.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-bold text-xs cursor-pointer transition">🎬 معاينة مضمّنة</button>
                             <button type="button" onclick="saveActiveTargetMedia()" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer transition">💾 حفظ الفيديو</button>
                             <button type="button" onclick="clearActiveTargetYoutube()" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs cursor-pointer transition">إزالة يوتيوب</button>
                         </div>
                     </div>
 
+                    <div id="studio-inline-video-preview-box" class="hidden p-3 rounded-xl bg-[#0d0b14] border border-white/10 space-y-2">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-300 font-bold">معاينة سريعة للفيديو المحدد</span>
+                            <button type="button" onclick="toggleStudioInlinePreview(false)" class="text-rose-300 hover:underline cursor-pointer">إخفاء</button>
+                        </div>
+                        <video id="studio-inline-video-player" class="w-full max-h-52 rounded-lg bg-black object-contain" controls muted playsinline preload="metadata"></video>
+                    </div>
+
                     <div class="p-3.5 rounded-xl bg-[#0d0b14] border border-cyan-400/25 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="text-xs font-black text-cyan-300">📦 متصفح فيديوهات GitHub</span>
-                            <button id="btn-fetch-github-videos" type="button" onclick="fetchGithubVideosBrowser()" class="px-3 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-[11px] cursor-pointer">🔄 جلب الفيديوهات</button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="clearGithubBrowserCache()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-[11px] cursor-pointer">إعادة ضبط المستودع</button>
+                                <button id="btn-fetch-github-videos" type="button" onclick="fetchGithubVideosBrowser()" class="px-3 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-[11px] cursor-pointer">🔄 جلب الفيديوهات</button>
+                            </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                             <input id="gh-repo-owner" type="text" dir="ltr" value="cgtevil" placeholder="المالك (owner)" class="sm:col-span-3 px-2.5 py-2 rounded-lg bg-[#161224] border border-white/10 text-white text-xs">
@@ -605,6 +627,27 @@
         let isWidgetMuted = false;
         let isSendingTestAlert = false;
 
+        function escapeJsAttr(str) {
+            return String(str ?? "")
+                .replace(/\\/g, "\\\\")
+                .replace(/'/g, "\\'")
+                .replace(/"/g, "&quot;")
+                .replace(/\n/g, "\\n")
+                .replace(/\r/g, "");
+        }
+
+        function setStudioD1Status(ok, text = "") {
+            const badge = document.getElementById("studio-d1-status-badge");
+            if (!badge) return;
+            if (ok) {
+                badge.textContent = text || "D1 متصل";
+                badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-bold";
+            } else {
+                badge.textContent = text || "D1 غير متصل";
+                badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-300 font-bold";
+            }
+        }
+
         function loadDeletedTierKeysSet() {
             try {
                 const raw = JSON.parse(safeStorageGet(DELETED_TIER_KEYS_STORAGE_KEY) || "[]");
@@ -692,14 +735,23 @@
             const fallback = { owner: "cgtevil", repo: "-", branch: "main", path: "" };
             try {
                 const raw = safeStorageGet(GH_REPO_CONFIG_KEY);
-                const parsed = raw ? JSON.parse(raw) : null;
-                if (!parsed || typeof parsed !== "object") return fallback;
-                return {
-                    owner: String(parsed.owner || "cgtevil").trim() || "cgtevil",
-                    repo: String(parsed.repo || "-").trim() || "-",
-                    branch: String(parsed.branch || "main").trim() || "main",
-                    path: String(parsed.path || "").trim().replace(/^\/+|\/+$/g, "")
-                };
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        owner: String(parsed.owner || fallback.owner).trim() || fallback.owner,
+                        repo: String(parsed.repo || fallback.repo).trim() || fallback.repo,
+                        branch: String(parsed.branch || fallback.branch).trim() || fallback.branch,
+                        path: String(parsed.path || "").trim().replace(/^\/+|\/+$/g, "")
+                    };
+                }
+                const host = (window.location.hostname || "").toLowerCase();
+                const pathParts = (window.location.pathname || "").split("/").filter(Boolean);
+                if (host.endsWith(".github.io")) {
+                    const owner = host.replace(".github.io", "");
+                    const repo = pathParts[0] || "-";
+                    return { owner, repo, branch: "main", path: "" };
+                }
+                return fallback;
             } catch (e) {
                 return fallback;
             }
@@ -715,6 +767,12 @@
             if (r) r.value = cfg.repo;
             if (b) b.value = cfg.branch;
             if (p) p.value = cfg.path;
+        }
+
+        function clearGithubBrowserCache() {
+            try { localStorage.removeItem(GH_REPO_CONFIG_KEY); } catch (e) {}
+            syncGithubRepoInputs();
+            showToast("↩️ تمت إعادة ضبط إعدادات مستودع GitHub");
         }
 
         async function fetchGithubVideosBrowser() {
@@ -757,7 +815,7 @@
                                 <div class="text-xs font-bold text-white truncate" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
                                 <div class="text-[10px] text-slate-400">${escapeHtml(sizeMb || file.path)}</div>
                             </div>
-                            <button type="button" onclick="applyGithubVideoToActiveTarget('${escapeHtml(rawUrl)}', '${escapeHtml(file.name)}')" class="w-full py-1.5 rounded-lg bg-cyan-400/20 hover:bg-cyan-400/35 border border-cyan-400/40 text-cyan-200 font-black text-[11px] cursor-pointer">
+                            <button type="button" onclick="applyGithubVideoToActiveTarget('${escapeJsAttr(rawUrl)}', '${escapeJsAttr(file.name)}')" class="w-full py-1.5 rounded-lg bg-cyan-400/20 hover:bg-cyan-400/35 border border-cyan-400/40 text-cyan-200 font-black text-[11px] cursor-pointer">
                                 استخدام للطبقة المختارة
                             </button>
                         </div>
@@ -778,7 +836,33 @@
             const input = document.getElementById("active-target-video-url");
             if (input) input.value = normalizeGithubVideoUrl(rawUrl);
             saveActiveTargetMedia();
+            updateStudioInlinePreview();
             showToast(`🎬 تم تعيين ${fileName} للطبقة المختارة`);
+        }
+
+        function toggleStudioInlinePreview(forceState = null) {
+            const box = document.getElementById("studio-inline-video-preview-box");
+            if (!box) return;
+            const next = typeof forceState === "boolean" ? forceState : box.classList.contains("hidden");
+            box.classList.toggle("hidden", !next);
+            if (next) updateStudioInlinePreview();
+            else {
+                const player = document.getElementById("studio-inline-video-player");
+                if (player) { try { player.pause(); } catch (e) {} player.removeAttribute("src"); }
+            }
+        }
+
+        function updateStudioInlinePreview() {
+            const box = document.getElementById("studio-inline-video-preview-box");
+            const player = document.getElementById("studio-inline-video-player");
+            if (!box || !player || box.classList.contains("hidden")) return;
+            const raw = (document.getElementById("active-target-video-url")?.value || "").trim();
+            const cleanUrl = normalizeGithubVideoUrl(raw || activeLocalVideoUrl || NEW_VIDEO_URL);
+            if (player.getAttribute("data-src") !== cleanUrl) {
+                player.setAttribute("data-src", cleanUrl);
+                player.src = cleanUrl;
+                player.load();
+            }
         }
 
         function formatLayerAmountRange(layer) {
@@ -790,8 +874,9 @@
             return `من ${minAmt} إلى ${maxAmt} د.ل`;
         }
 
-        function detectLayerOverlaps(layersArr) {
+        function getOverlappingLayerIds(layersArr) {
             const enabled = (layersArr || []).filter((l) => l && l.enabled !== false);
+            const overlappingIds = new Set();
             const conflicts = [];
             for (let i = 0; i < enabled.length; i++) {
                 for (let j = i + 1; j < enabled.length; j++) {
@@ -802,17 +887,22 @@
                     const bMin = Number(b.minAmount || 0);
                     const bMax = b.maxAmount != null && Number(b.maxAmount) > 0 ? Number(b.maxAmount) : Infinity;
                     if (Math.max(aMin, bMin) <= Math.min(aMax, bMax)) {
+                        overlappingIds.add(a.id);
+                        overlappingIds.add(b.id);
                         conflicts.push(`تداخل بين "${a.name}" (${formatLayerAmountRange(a)}) و "${b.name}" (${formatLayerAmountRange(b)})`);
                     }
                 }
             }
-            return conflicts;
+            return { overlappingIds, conflicts };
         }
 
         function renderOverlapWarning() {
             const el = document.getElementById("layer-overlap-warning");
+            const countBadge = document.getElementById("studio-layers-count-badge");
+            const visibleLayers = filterOutDeletedTiers(supportLayers);
+            if (countBadge) countBadge.textContent = `${visibleLayers.length} طبقة`;
             if (!el) return;
-            const conflicts = detectLayerOverlaps(supportLayers);
+            const { conflicts } = getOverlappingLayerIds(visibleLayers);
             if (!conflicts.length) {
                 el.classList.add("hidden");
                 el.textContent = "";
@@ -1030,6 +1120,7 @@
             selectedLayerId = layerId === "default" || !supportLayers.some((l) => l.id === layerId) ? "default" : layerId;
             renderSupportLayersUI();
             syncActiveTargetMediaInputs();
+            updateStudioInlinePreview();
         }
 
         function toggleActiveLayerEnabled() {
@@ -1335,17 +1426,20 @@
             `;
 
             const visibleLayers = filterOutDeletedTiers(supportLayers);
+            const { overlappingIds } = getOverlappingLayerIds(visibleLayers);
             const customCardsHtml = visibleLayers.map((layer) => {
                 const active = selectedLayerId === layer.id;
                 const disabled = layer.enabled === false;
+                const isOverlap = !disabled && overlappingIds.has(layer.id);
                 const fileLabel = layer.youtubeVideoId ? `YouTube: ${layer.youtubeVideoId}` : extractFileNameFromUrl(layer.videoUrl || activeLocalVideoUrl);
                 return `
-                    <div onclick="selectLayerForEditing('${escapeHtml(layer.id)}')" class="studio-layer-card ${active ? "studio-layer-card-selected" : ""} ${disabled ? "opacity-55" : ""} rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-4 min-h-[126px]">
+                    <div onclick="selectLayerForEditing('${escapeJsAttr(layer.id)}')" class="studio-layer-card ${active ? "studio-layer-card-selected" : ""} ${isOverlap ? "studio-layer-card-overlap" : ""} ${disabled ? "opacity-55" : ""} rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-4 min-h-[126px]">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <div class="text-sm font-black text-white flex items-center gap-1.5">
+                                <div class="text-sm font-black text-white flex items-center flex-wrap gap-1.5">
                                     <span>${escapeHtml(layer.name)}</span>
                                     ${disabled ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300">معطّلة</span>` : ""}
+                                    ${isOverlap ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">تداخل</span>` : ""}
                                 </div>
                                 <div class="text-xs font-bold text-amber-300 mt-0.5">${escapeHtml(formatLayerAmountRange(layer))}</div>
                             </div>
@@ -2031,7 +2125,10 @@
                 updateStreamerSoundUI(); updateWidgetAudioControlUI();
                 fetchTiersFromServer(); fetchWidgetAudioSettingsFromServer();
                 panel.classList.remove("hidden"); bindButtonResilienceGuards(); fetchDonationsFromDb(true);
-            } else panel.classList.add("hidden");
+            } else {
+                toggleStudioInlinePreview(false);
+                panel.classList.add("hidden");
+            }
         }
         function buildShareableWidgetUrl() {
             const base = window.location.origin && window.location.origin.startsWith("http") ? `${window.location.origin}${window.location.pathname}` : TARGET_WIDGET_URL.split("?")[0];
@@ -2128,8 +2225,11 @@
             const res = await fetch(`${API_BASE_URL}/api/donations?_t=${Date.now()}`, { cache: "no-store", headers: streamerApiHeaders() });
             const data = await res.json().catch(() => ({}));
             if (res.ok && data.ok && Array.isArray(data.items)) {
+                setStudioD1Status(true);
                 lastRenderedTopSignature = ""; syncDonationsState(data.items);
                 showToast("✅ تم تجديد قائمة أبرز 3 داعمين بنجاح");
+            } else {
+                setStudioD1Status(false);
             }
         }
         async function deleteDonationFromWorker(alertUid) {
@@ -2232,9 +2332,9 @@
                         </div>
                         <p class="text-xs text-slate-300">${escapeHtml(item.message || "دعم مباشر للبث!")}</p>
                         <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                            <button type="button" onclick="reviewDonation('${escapeHtml(uid)}', 'approve', this)" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[11px] cursor-pointer">✅ قبول وإرسال للبث</button>
-                            <button type="button" onclick="reviewDonation('${escapeHtml(uid)}', 'reject', this)" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-bold text-[11px] cursor-pointer">❌ رفض</button>
-                            <button type="button" onclick="deleteSingleDonation('${escapeHtml(uid)}')" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-rose-950/70 border border-white/15 text-slate-200 font-bold text-[11px] cursor-pointer">🗑️ حذف</button>
+                            <button type="button" onclick="reviewDonation('${escapeJsAttr(uid)}', 'approve', this)" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[11px] cursor-pointer">✅ قبول وإرسال للبث</button>
+                            <button type="button" onclick="reviewDonation('${escapeJsAttr(uid)}', 'reject', this)" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-bold text-[11px] cursor-pointer">❌ رفض</button>
+                            <button type="button" onclick="deleteSingleDonation('${escapeJsAttr(uid)}')" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-rose-950/70 border border-white/15 text-slate-200 font-bold text-[11px] cursor-pointer">🗑️ حذف</button>
                         </div>
                     </div>
                 `;
@@ -2255,7 +2355,7 @@
                             <div class="font-black text-white">${escapeHtml(item.donor_name || "داعم")} • <span class="text-emerald-300">${Number(item.amount) || 0} د.ل</span></div>
                             <div class="text-[11px] text-emerald-100/90 truncate">${escapeHtml(sanitizeAlertMessageForBroadcast(item.message))}</div>
                         </div>
-                        <button type="button" onclick="deleteSingleDonation('${escapeHtml(uid)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-200 font-bold text-[10px] cursor-pointer">🗑️ حذف نهائي</button>
+                        <button type="button" onclick="deleteSingleDonation('${escapeJsAttr(uid)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-200 font-bold text-[10px] cursor-pointer">🗑️ حذف نهائي</button>
                     </div>
                 `;
             }).join("");
@@ -2273,9 +2373,16 @@
                 }
                 if (!isStreamerAuthenticated()) return;
                 const res = await fetch(`${API_BASE_URL}/api/donations?_t=${Date.now()}`, { cache: "no-store", headers: streamerApiHeaders() });
-                if (res.status === 401 && getStreamerToken()) { logoutStreamer(); openLoginModal(); return; }
+                if (res.status === 401 && getStreamerToken()) { setStudioD1Status(false, "جلسة منتهية"); logoutStreamer(); openLoginModal(); return; }
                 const data = await res.json().catch(() => ({}));
-                if (res.ok && data.ok && Array.isArray(data.items)) syncDonationsState(data.items);
+                if (res.ok && data.ok && Array.isArray(data.items)) {
+                    setStudioD1Status(true);
+                    syncDonationsState(data.items);
+                } else {
+                    setStudioD1Status(false);
+                }
+            } catch (e) {
+                setStudioD1Status(false);
             } finally { isFetchingDonations = false; }
         }
         function startStreamerBackgroundPolling() {
@@ -2469,7 +2576,8 @@
                 copyRoleLink, renewTopSupportersInSupportPage, toggleWidgetAudioMute, setWidgetVolumeFromSlider, sendTestDonationAlert,
                 addSupportLayer, resetSupportLayersToDefault, selectLayerForEditing, saveActiveTargetMedia, clearActiveTargetYoutube,
                 deleteActiveEditorLayer, previewActiveEditorTarget, toggleAddLayerForm, scrollStudioSection, toggleActiveLayerEnabled,
-                exportSupportLayersJson, importSupportLayersJson, fetchGithubVideosBrowser, applyGithubVideoToActiveTarget
+                exportSupportLayersJson, importSupportLayersJson, fetchGithubVideosBrowser, applyGithubVideoToActiveTarget,
+                clearGithubBrowserCache, toggleStudioInlinePreview, updateStudioInlinePreview
             });
         }
         function initApp() {
