@@ -87,7 +87,6 @@
         <span id="toast-text"></span>
     </div>
 
-    
     <div id="widget-view" class="hidden fixed inset-0 w-screen h-screen flex items-center justify-center pointer-events-none">
         <div id="live-alert-card" class="hidden alert-anim relative w-full h-full flex items-center justify-center overflow-hidden">
             <div class="full-video-stage relative flex items-center justify-center">
@@ -112,7 +111,6 @@
         </div>
     </div>
 
-    
     <div id="top-widget-view" class="hidden fixed inset-0 w-screen h-screen p-5 flex items-start justify-start pointer-events-none">
         <div class="top-overlay-card w-full max-w-[440px] space-y-3">
             <div class="flex items-center justify-center">
@@ -127,7 +125,6 @@
         </div>
     </div>
 
-    
     <div id="main-app-view" class="min-h-screen flex flex-col">
         <header class="w-full border-b border-white/10 bg-slate-950/75 backdrop-blur-md sticky top-0 z-30">
             <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -211,7 +208,6 @@
         </main>
     </div>
 
-    
     <div id="transfer-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-md rounded-3xl p-6 space-y-4 border border-emerald-400/30 shadow-2xl">
             <div class="flex items-center justify-between">
@@ -239,7 +235,6 @@
         </div>
     </div>
 
-    
     <div id="login-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-sm rounded-3xl p-6 space-y-4 border border-white/15 shadow-2xl">
             <div class="flex items-center justify-between">
@@ -261,7 +256,6 @@
         </div>
     </div>
 
-    
     <div id="streamer-panel-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
         <div class="studio-surface w-full max-w-6xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden my-auto grid grid-cols-1 lg:grid-cols-12 min-h-[82vh]">
             <div id="studio-main-scroll" class="lg:col-span-9 p-4 sm:p-6 space-y-5 max-h-[88vh] overflow-y-auto">
@@ -280,7 +274,6 @@
                     </div>
                 </div>
 
-                
                 <section id="studio-sec-obs" class="studio-panel rounded-2xl p-4 sm:p-5 space-y-4">
                     <div>
                         <h4 class="text-sm font-black text-white">روابط OBS</h4>
@@ -323,7 +316,6 @@
                     </div>
                 </section>
 
-                
                 <section id="studio-sec-layers" class="studio-panel rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="flex items-start gap-3">
@@ -370,7 +362,7 @@
                             <div class="flex items-center gap-2">
                                 <button id="btn-toggle-layer-enabled" type="button" onclick="toggleActiveLayerEnabled()" class="hidden px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold text-[11px] cursor-pointer">مفعّلة</button>
                                 <button id="btn-preview-selected-layer" type="button" onclick="previewActiveEditorTarget()" class="px-3 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 font-bold text-[11px] cursor-pointer">▶️ تجربة الطبقة</button>
-                                <button id="btn-delete-selected-layer" type="button" onclick="deleteActiveEditorLayer()" class="hidden px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-bold text-[11px] cursor-pointer">🗑️ حذف الطبقة</button>
+                                <button id="btn-delete-selected-layer" type="button" onclick="deleteActiveEditorLayer()" class="hidden px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-bold text-[11px] cursor-pointer">🗑️ حذف نهائي</button>
                             </div>
                         </div>
                         <div id="custom-layer-fields" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -388,7 +380,6 @@
                     </div>
                 </section>
 
-                
                 <section id="studio-sec-video" class="studio-panel rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div class="flex items-start gap-3">
@@ -409,11 +400,10 @@
                         <div id="youtube-video-status" class="text-[11px] text-emerald-300 font-semibold truncate max-w-md"></div>
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" onclick="saveActiveTargetMedia()" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer transition">💾 حفظ الفيديو</button>
-                            <button type="button" onclick="clearActiveTargetYoutube()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs cursor-pointer transition">إزالة يوتيوب</button>
+                            <button type="button" onclick="clearActiveTargetYoutube()" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs cursor-pointer transition">إزالة يوتيوب</button>
                         </div>
                     </div>
 
-                    
                     <div class="p-3.5 rounded-xl bg-[#0d0b14] border border-cyan-400/25 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="text-xs font-black text-cyan-300">📦 متصفح فيديوهات GitHub</span>
@@ -431,7 +421,6 @@
                     </div>
                 </section>
 
-                
                 <section id="studio-sec-preview" class="studio-panel rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
                         <button type="button" onclick="saveAndPublishStudioChanges()" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer">حفظ ونشر التغييرات</button>
@@ -454,7 +443,6 @@
                     </div>
                 </section>
 
-                
                 <section id="studio-sec-audio" class="studio-panel rounded-2xl p-4 sm:p-5 space-y-3">
                     <h4 class="text-sm font-black text-white">الصوت وتنبيه الهاتف</h4>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -479,7 +467,6 @@
                     </div>
                 </section>
 
-                
                 <section id="studio-sec-incoming" class="studio-panel rounded-2xl p-4 sm:p-5 space-y-3 border border-emerald-400/25">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span id="donations-panel-title" class="text-sm font-black text-emerald-300">طلبات الدعم الواردة (D1)</span>
@@ -493,7 +480,6 @@
                     </div>
                 </section>
 
-                
                 <section id="studio-sec-approved" class="studio-panel rounded-2xl p-4 sm:p-5 space-y-3 border border-emerald-400/20">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
@@ -508,7 +494,6 @@
                 </section>
             </div>
 
-            
             <aside class="lg:col-span-3 bg-[#120f1d] border-t lg:border-t-0 lg:border-r border-white/10 p-4 flex flex-col justify-between gap-4">
                 <div class="space-y-4">
                     <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
@@ -550,6 +535,7 @@
         const SOUND_ENABLED_STORAGE_KEY = "cgtevil_streamer_sound_enabled";
         const KNOWN_PENDING_IDS_KEY = "cgtevil_known_pending_uids";
         const DELETED_UIDS_KEY = "cgtevil_permanently_deleted_uids";
+        const DELETED_TIER_KEYS_STORAGE_KEY = "cgtevil_permanently_deleted_tier_keys_v1";
         const MANUALLY_APPROVED_UIDS_KEY = "cgtevil_manually_approved_uids";
         const MANUALLY_REJECTED_UIDS_KEY = "cgtevil_manually_rejected_uids";
         const DEFAULT_LIBYANA_PHONE = "0944630534";
@@ -602,6 +588,7 @@
         let hasInitializedPendingTracker = false;
         let knownPendingUidSet = new Set();
         let permanentlyDeletedUidSet = new Set();
+        let permanentlyDeletedTierKeySet = new Set();
         let lastRenderedTopSignature = "";
         const alertQueue = [];
         const seenWidgetAlertIds = new Set();
@@ -617,6 +604,64 @@
         let widgetVolumeLevel = 1.0;
         let isWidgetMuted = false;
         let isSendingTestAlert = false;
+
+        function loadDeletedTierKeysSet() {
+            try {
+                const raw = JSON.parse(safeStorageGet(DELETED_TIER_KEYS_STORAGE_KEY) || "[]");
+                permanentlyDeletedTierKeySet = new Set(
+                    (Array.isArray(raw) ? raw : []).map((k) => String(k || "").trim()).filter(Boolean)
+                );
+            } catch (e) {
+                permanentlyDeletedTierKeySet = new Set();
+            }
+            return permanentlyDeletedTierKeySet;
+        }
+
+        function persistDeletedTierKeysSet() {
+            safeStorageSet(DELETED_TIER_KEYS_STORAGE_KEY, JSON.stringify(Array.from(permanentlyDeletedTierKeySet).slice(-500)));
+        }
+
+        function getLayerIdentifiers(layer) {
+            if (!layer || typeof layer !== "object") return [];
+            return [layer.id, layer.tier_key]
+                .filter((v) => v !== undefined && v !== null && String(v).trim() !== "")
+                .map((v) => String(v).trim());
+        }
+
+        function markTierAsPermanentlyDeleted(layerOrKeys) {
+            loadDeletedTierKeysSet();
+            const items = Array.isArray(layerOrKeys) ? layerOrKeys : [layerOrKeys];
+            items.forEach((item) => {
+                if (typeof item === "string" || typeof item === "number") {
+                    const clean = String(item || "").trim();
+                    if (clean) permanentlyDeletedTierKeySet.add(clean);
+                } else {
+                    getLayerIdentifiers(item).forEach((k) => permanentlyDeletedTierKeySet.add(k));
+                }
+            });
+            persistDeletedTierKeysSet();
+        }
+
+        function unmarkTierKeysIfRestored(layersList) {
+            loadDeletedTierKeysSet();
+            const activeKeys = new Set((layersList || []).flatMap((l) => getLayerIdentifiers(l)));
+            let changed = false;
+            permanentlyDeletedTierKeySet.forEach((k) => {
+                if (activeKeys.has(k)) {
+                    permanentlyDeletedTierKeySet.delete(k);
+                    changed = true;
+                }
+            });
+            if (changed) persistDeletedTierKeysSet();
+        }
+
+        function filterOutDeletedTiers(layersList) {
+            loadDeletedTierKeysSet();
+            return (Array.isArray(layersList) ? layersList : []).filter((layer) => {
+                const keys = getLayerIdentifiers(layer);
+                return !keys.some((k) => permanentlyDeletedTierKeySet.has(k));
+            });
+        }
 
         function normalizeGithubVideoUrl(rawUrl) {
             const clean = String(rawUrl || "").trim();
@@ -794,7 +839,7 @@
 
         function sanitizeLayersList(rawList) {
             if (!Array.isArray(rawList)) return DEFAULT_SUPPORT_LAYERS.map((item) => Object.assign({}, item));
-            return rawList
+            const mapped = rawList
                 .map((item, idx) => {
                     if (!item || typeof item !== "object") return null;
                     const minAmt = Math.max(1, Math.round(Number(item.minAmount ?? item.min_amount ?? 10) || 10));
@@ -806,14 +851,17 @@
                     const enabled = item.enabled === false || Number(item.enabled) === 0 ? false : true;
                     return {
                         id: String(item.id || item.tier_key || `layer_${idx + 1}_${minAmt}`).trim(),
+                        tier_key: String(item.tier_key || item.id || `layer_${idx + 1}_${minAmt}`).trim(),
                         name, minAmount: minAmt, maxAmount: maxAmt, enabled, videoUrl, youtubeVideoId: ytId
                     };
                 })
-                .filter(Boolean)
+                .filter(Boolean);
+            return filterOutDeletedTiers(mapped)
                 .sort((a, b) => a.minAmount - b.minAmount || (a.maxAmount ?? Infinity) - (b.maxAmount ?? Infinity));
         }
 
         function loadSupportLayers() {
+            loadDeletedTierKeysSet();
             const savedLocal = resolveNewVideoUrl(safeStorageGet(LOCAL_VIDEO_STORAGE_KEY));
             activeLocalVideoUrl = savedLocal;
             safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
@@ -829,13 +877,32 @@
 
         async function fetchTiersFromServer() {
             if (!isApiConfigured()) return null;
+            loadDeletedTierKeysSet();
             try {
                 const res = await fetch(`${API_BASE_URL}/api/tiers?streamer=${encodeURIComponent(CORRECT_STREAMER_USER)}&_t=${Date.now()}`, { cache: "no-store" });
                 if (!res.ok) return null;
                 const data = await res.json().catch(() => ({}));
                 const rawTiers = Array.isArray(data.tiers) ? data.tiers : (Array.isArray(data.items) ? data.items : null);
-                if (rawTiers && rawTiers.length > 0) {
-                    supportLayers = sanitizeLayersList(rawTiers);
+                if (rawTiers) {
+                    const filteredTiers = filterOutDeletedTiers(rawTiers);
+                    const removedFromServer = rawTiers.filter((t) => {
+                        const keys = getLayerIdentifiers(t);
+                        return keys.some((k) => permanentlyDeletedTierKeySet.has(k));
+                    });
+                    if (removedFromServer.length > 0 && isStreamerAuthenticated()) {
+                        for (const t of removedFromServer) {
+                            const keys = getLayerIdentifiers(t);
+                            for (const k of keys) {
+                                try {
+                                    await fetch(`${API_BASE_URL}/api/tiers/${encodeURIComponent(k)}`, {
+                                        method: "DELETE",
+                                        headers: streamerApiHeaders()
+                                    });
+                                } catch (e) {}
+                            }
+                        }
+                    }
+                    supportLayers = sanitizeLayersList(filteredTiers);
                     safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
                     renderSupportLayersUI();
                     syncActiveTargetMediaInputs();
@@ -845,15 +912,16 @@
         }
 
         async function syncLayersToServer(layersArr) {
-            if (!isApiConfigured() || !isStreamerAuthenticated()) return;
+            if (!isApiConfigured() || !isStreamerAuthenticated()) return false;
+            const cleanLayers = filterOutDeletedTiers(layersArr || []);
             try {
-                await fetch(`${API_BASE_URL}/api/tiers`, {
+                const res = await fetch(`${API_BASE_URL}/api/tiers`, {
                     method: "POST",
                     headers: streamerApiHeaders(),
                     body: JSON.stringify({
                         streamer_username: CORRECT_STREAMER_USER,
-                        tiers: layersArr.map((l, idx) => ({
-                            tier_key: l.id,
+                        tiers: cleanLayers.map((l, idx) => ({
+                            tier_key: l.tier_key || l.id,
                             name: l.name,
                             min_amount: l.minAmount,
                             max_amount: l.maxAmount ?? null,
@@ -864,10 +932,11 @@
                         }))
                     })
                 });
-            } catch (e) {}
+                return res.ok;
+            } catch (e) { return false; }
         }
 
-        function saveSupportLayers(broadcast = true) {
+        function saveSupportLayers(broadcast = true, syncServer = true) {
             supportLayers = sanitizeLayersList(supportLayers);
             if (selectedLayerId !== "default" && !supportLayers.some((l) => l.id === selectedLayerId)) {
                 selectedLayerId = "default";
@@ -875,9 +944,9 @@
             safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
             renderSupportLayersUI();
             syncActiveTargetMediaInputs();
-            syncLayersToServer(supportLayers);
+            if (syncServer) syncLayersToServer(supportLayers);
             if (broadcast && broadcastChannel) {
-                try { broadcastChannel.postMessage({ type: "SUPPORT_LAYERS_UPDATED", payload: { layers: supportLayers } }); } catch (e) {}
+                try { broadcastChannel.postMessage({ type: "SUPPORT_LAYERS_UPDATED", payload: { layers: supportLayers, deletedKeys: Array.from(permanentlyDeletedTierKeySet) } }); } catch (e) {}
             }
         }
 
@@ -902,6 +971,7 @@
                     const parsed = JSON.parse(String(reader.result || "{}"));
                     const list = Array.isArray(parsed) ? parsed : parsed.layers;
                     if (!Array.isArray(list)) throw new Error("تنسيق غير صالح");
+                    unmarkTierKeysIfRestored(list);
                     supportLayers = sanitizeLayersList(list);
                     selectedLayerId = "default";
                     saveSupportLayers(true);
@@ -917,7 +987,7 @@
         function resolveMediaForDonationAmount(amount, explicitVideoUrl = "", explicitYtId = "") {
             const numericAmt = Number(amount) || 0;
             const fallbackVideo = resolveNewVideoUrl(explicitVideoUrl || activeLocalVideoUrl || NEW_VIDEO_URL);
-            const sortedDesc = supportLayers
+            const sortedDesc = filterOutDeletedTiers(supportLayers)
                 .filter((l) => l && l.enabled !== false)
                 .slice()
                 .sort((a, b) => Number(b.minAmount || 0) - Number(a.minAmount || 0));
@@ -1043,6 +1113,7 @@
                 }
                 supportLayers[idx] = {
                     id: supportLayers[idx].id,
+                    tier_key: supportLayers[idx].tier_key || supportLayers[idx].id,
                     name: nextName,
                     minAmount: nextMin,
                     maxAmount: parsedMax,
@@ -1074,24 +1145,67 @@
             if (!isStreamerAuthenticated()) { openLoginModal(); return; }
             if (selectedLayerId === "default") return;
             const targetLayer = supportLayers.find((l) => l.id === selectedLayerId);
-            const targetId = selectedLayerId;
+            if (!targetLayer) return;
 
-            supportLayers = supportLayers.filter((l) => l.id !== targetId);
-            selectedLayerId = "default";
-            document.getElementById("custom-layer-fields")?.classList.add("hidden");
-            document.getElementById("btn-delete-selected-layer")?.classList.add("hidden");
-            document.getElementById("btn-toggle-layer-enabled")?.classList.add("hidden");
+            const confirmed = window.confirm(
+                `هل أنت متأكد من حذف الطبقة "${targetLayer.name}" نهائياً؟ لا يمكن استعادتها أو التراجع عن هذا الإجراء.`
+            );
+            if (!confirmed) return;
 
-            saveSupportLayers(true);
-            if (isApiConfigured() && targetLayer) {
+            const deleteBtn = document.getElementById("btn-delete-selected-layer");
+            if (deleteBtn) { deleteBtn.disabled = true; deleteBtn.textContent = "⏳ جاري الحذف..."; }
+
+            const identifiers = getLayerIdentifiers(targetLayer);
+
+            try {
+                if (isApiConfigured()) {
+                    for (const key of identifiers) {
+                        const res = await fetch(`${API_BASE_URL}/api/tiers/${encodeURIComponent(key)}`, {
+                            method: "DELETE",
+                            headers: streamerApiHeaders()
+                        });
+                        if (!res.ok && res.status !== 404) {
+                            throw new Error("فشل الحذف النهائي من قاعدة البيانات D1");
+                        }
+                    }
+                }
+
+                markTierAsPermanentlyDeleted(targetLayer);
+
+                supportLayers = filterOutDeletedTiers(
+                    supportLayers.filter((l) => {
+                        const keys = getLayerIdentifiers(l);
+                        return !keys.some((k) => identifiers.includes(k));
+                    })
+                );
+
+                selectedLayerId = "default";
+                document.getElementById("custom-layer-fields")?.classList.add("hidden");
+                document.getElementById("btn-delete-selected-layer")?.classList.add("hidden");
+                document.getElementById("btn-toggle-layer-enabled")?.classList.add("hidden");
+
+                safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
+                renderSupportLayersUI();
+                syncActiveTargetMediaInputs();
+
+                await syncLayersToServer(supportLayers);
+
                 try {
-                    await fetch(`${API_BASE_URL}/api/tiers/${encodeURIComponent(targetId)}`, {
-                        method: "DELETE",
-                        headers: streamerApiHeaders()
+                    broadcastChannel?.postMessage({
+                        type: "SUPPORT_LAYERS_UPDATED",
+                        payload: {
+                            layers: supportLayers,
+                            deletedKeys: Array.from(permanentlyDeletedTierKeySet)
+                        }
                     });
                 } catch (e) {}
+
+                showToast(`🗑️ تم حذف "${targetLayer.name}" نهائياً ولا يمكن استعادتها`);
+            } catch (err) {
+                showToast(`⚠️ ${err.message || "تعذر إتمام الحذف النهائي"}`);
+            } finally {
+                if (deleteBtn) { deleteBtn.disabled = false; deleteBtn.textContent = "🗑️ حذف نهائي"; }
             }
-            showToast(`🗑️ تم حذف "${targetLayer?.name || "الطبقة"}" وإخفاء الخانة`);
         }
 
         async function previewActiveEditorTarget() {
@@ -1153,7 +1267,8 @@
             if (ytRaw && !youtubeVideoId) { showToast("⚠️ رابط اليوتيوب غير صحيح"); return; }
 
             const newId = "layer_" + Date.now() + "_" + Math.random().toString(36).substring(2, 5);
-            const newLayer = { id: newId, name, minAmount, maxAmount, enabled: true, videoUrl, youtubeVideoId };
+            const newLayer = { id: newId, tier_key: newId, name, minAmount, maxAmount, enabled: true, videoUrl, youtubeVideoId };
+            unmarkTierKeysIfRestored([newLayer]);
             supportLayers.push(newLayer);
             ["new-layer-name", "new-layer-min", "new-layer-max", "new-layer-video", "new-layer-yt"].forEach((id) => {
                 const el = document.getElementById(id);
@@ -1167,7 +1282,11 @@
 
         function resetSupportLayersToDefault() {
             if (!isStreamerAuthenticated()) { openLoginModal(); return; }
-            supportLayers = DEFAULT_SUPPORT_LAYERS.map((item) => Object.assign({}, item));
+            const confirmed = window.confirm("هل تريد استعادة الطبقات الافتراضية؟ لن يؤثر ذلك على الطبقات المحذوفة نهائياً مسبقاً.");
+            if (!confirmed) return;
+            const defaults = DEFAULT_SUPPORT_LAYERS.map((item) => Object.assign({}, item, { tier_key: item.id }));
+            unmarkTierKeysIfRestored(defaults);
+            supportLayers = defaults;
             selectedLayerId = "default";
             saveSupportLayers(true);
             showToast("↩️ تمت استعادة الطبقات الافتراضية");
@@ -1215,7 +1334,8 @@
                 </div>
             `;
 
-            const customCardsHtml = supportLayers.map((layer) => {
+            const visibleLayers = filterOutDeletedTiers(supportLayers);
+            const customCardsHtml = visibleLayers.map((layer) => {
                 const active = selectedLayerId === layer.id;
                 const disabled = layer.enabled === false;
                 const fileLabel = layer.youtubeVideoId ? `YouTube: ${layer.youtubeVideoId}` : extractFileNameFromUrl(layer.videoUrl || activeLocalVideoUrl);
@@ -2306,7 +2426,12 @@
                 broadcastChannel.onmessage = (event) => {
                     const d = event?.data; if (!d) return;
                     if (d.type === "DONATIONS_UPDATED" && Array.isArray(d.payload?.items)) syncDonationsState(d.payload.items);
-                    else if (d.type === "SUPPORT_LAYERS_UPDATED" && Array.isArray(d.payload?.layers)) { supportLayers = sanitizeLayersList(d.payload.layers); safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers)); renderSupportLayersUI(); syncActiveTargetMediaInputs(); }
+                    else if (d.type === "SUPPORT_LAYERS_UPDATED" && Array.isArray(d.payload?.layers)) {
+                        if (Array.isArray(d.payload?.deletedKeys)) markTierAsPermanentlyDeleted(d.payload.deletedKeys);
+                        supportLayers = sanitizeLayersList(d.payload.layers);
+                        safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
+                        renderSupportLayersUI(); syncActiveTargetMediaInputs();
+                    }
                     else if (d.type === "LIVE_ALERT_DISPATCH" && d.payload && isWidgetMode()) enqueueAlert(d.payload);
                     else if (d.type === "WIDGET_AUDIO_UPDATED" && d.payload) applyNormalizedAudioState(normalizeAudioPayload(d.payload), true);
                 };
