@@ -332,7 +332,7 @@
                                     <h4 class="text-sm font-black text-white">إدارة طبقات الدعم</h4>
                                     <span id="studio-layers-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 font-black">0 طبقة</span>
                                 </div>
-                                <p class="text-[11px] text-slate-400">حدّد نطاق <strong>من</strong> و<strong>إلى</strong>، أضف فيديو مخصص لكل طبقة، واحفظ ونفّذ فوراً.</p>
+                                <p class="text-[11px] text-slate-400">خصّص فيديو <strong>التنبيه الافتراضي</strong>، وأضف طبقات جديدة برابط فيديو GitHub مع تحديد نطاق <strong>من</strong> و<strong>إلى</strong>.</p>
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
@@ -345,7 +345,7 @@
 
                     <div id="add-layer-form-box" class="hidden p-3.5 rounded-xl bg-[#0d0b14] border border-amber-400/35 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-black text-amber-300">إضافة طبقة جديدة بنطاق مبلغ وفيديو خاص بها</span>
+                            <span class="text-xs font-black text-amber-300">إضافة طبقة دعم جديدة مع رابط فيديو من GitHub</span>
                             <button type="button" onclick="toggleAddLayerForm(false)" class="text-xs text-slate-400 hover:text-white cursor-pointer">إغلاق</button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -358,7 +358,7 @@
                                 <span class="text-[11px] font-bold text-slate-400 shrink-0">إلى</span>
                                 <input id="new-layer-max" type="number" min="1" max="9999" step="1" placeholder="مفتوح" class="w-full px-2.5 py-2 rounded-xl bg-[#161224] border border-amber-400/35 text-amber-200 text-xs font-black text-center focus:border-amber-400 focus:outline-none">
                             </div>
-                            <input id="new-layer-video" type="url" dir="ltr" placeholder="رابط MP4 أو GitHub blob/raw" class="sm:col-span-4 px-3 py-2 rounded-xl bg-[#161224] border border-white/10 text-white text-xs focus:border-amber-400 focus:outline-none">
+                            <input id="new-layer-video" type="url" dir="ltr" placeholder="رابط فيديو الدونيشن من GitHub (blob أو raw MP4)" class="sm:col-span-4 px-3 py-2 rounded-xl bg-[#161224] border border-cyan-400/35 text-white text-xs focus:border-cyan-400 focus:outline-none">
                             <input id="new-layer-yt" type="url" dir="ltr" placeholder="رابط يوتيوب الخاص بالطبقة (اختياري)" class="sm:col-span-9 px-3 py-2 rounded-xl bg-[#161224] border border-white/10 text-white text-xs focus:border-amber-400 focus:outline-none">
                             <button type="button" onclick="addSupportLayer()" class="sm:col-span-3 py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer transition">حفظ وتنفيذ الطبقة</button>
                         </div>
@@ -366,7 +366,7 @@
 
                     <div id="support-layers-horizontal-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
 
-                    <div id="selected-layer-editor" class="p-3.5 rounded-xl bg-[#0d0b14] border border-white/10 space-y-2.5">
+                    <div id="selected-layer-editor" class="p-3.5 rounded-xl bg-[#0d0b14] border border-white/10 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="text-xs font-black text-white">أنت تعدّل الآن: <span id="active-layer-badge" class="text-amber-300">التنبيه الافتراضي</span></div>
                             <div class="flex flex-wrap items-center gap-2">
@@ -388,59 +388,14 @@
                                 <span class="text-xs font-bold text-slate-400 shrink-0">د.ل</span>
                             </div>
                         </div>
-                    </div>
-                </section>
-
-                <section id="studio-sec-video" class="studio-panel rounded-2xl p-4 sm:p-5 space-y-4">
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div class="flex items-start gap-3">
-                            <span class="w-7 h-7 rounded-full bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
-                            <div>
-                                <h4 class="text-sm font-black text-white">فيديو الدونيشن الخاص بالطبقة وجلب الفيديوهات من GitHub</h4>
-                                <p class="text-[11px] text-slate-400">كل طبقة لها مقطع مستقل؛ احفظ ونفّذ على الطبقة فوراً أو اختر من مستودع GitHub.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1 border-t border-white/5">
+                            <div class="sm:col-span-8 space-y-1">
+                                <label for="selected-layer-video-url" class="block text-[11px] font-bold text-amber-200">تخصيص فيديو الدونيشن (GitHub / MP4)</label>
+                                <input id="selected-layer-video-url" type="url" dir="ltr" placeholder="https://github.com/cgtevil/-/blob/main/video.mp4 أو raw رابط" class="w-full px-3 py-2 rounded-xl bg-[#161224] border border-amber-400/35 text-white text-xs focus:border-amber-400 focus:outline-none">
                             </div>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                        <input id="active-target-video-url" type="url" dir="ltr" oninput="updateStudioInlinePreview()" placeholder="https://raw.githubusercontent.com/cgtevil/-/main/new_video.mp4" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-[#0d0b14] border border-white/10 text-white text-xs focus:border-amber-400 focus:outline-none">
-                        <input id="active-target-yt-url" type="url" dir="ltr" placeholder="رابط يوتيوب الخاص بالطبقة (اختياري)" class="sm:col-span-5 px-3.5 py-2.5 rounded-xl bg-[#0d0b14] border border-white/10 text-white text-xs focus:border-amber-400 focus:outline-none">
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div id="youtube-video-status" class="text-[11px] text-emerald-300 font-semibold truncate max-w-md"></div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" onclick="toggleStudioInlinePreview()" class="px-3.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-bold text-xs cursor-pointer transition">🎬 معاينة مضمّنة</button>
-                            <button type="button" onclick="saveActiveTargetMedia()" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs cursor-pointer transition">💾 حفظ الفيديو</button>
-                            <button type="button" onclick="saveAndExecuteActiveLayer()" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer transition">⚡ حفظ وتنفيذ على الطبقة</button>
-                            <button type="button" onclick="clearActiveTargetYoutube()" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs cursor-pointer transition">إزالة يوتيوب</button>
-                        </div>
-                    </div>
-
-                    <div id="studio-inline-video-preview-box" class="hidden p-3 rounded-xl bg-[#0d0b14] border border-white/10 space-y-2">
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="text-slate-300 font-bold">معاينة سريعة للفيديو المحدد</span>
-                            <button type="button" onclick="toggleStudioInlinePreview(false)" class="text-rose-300 hover:underline cursor-pointer">إخفاء</button>
-                        </div>
-                        <video id="studio-inline-video-player" class="w-full max-h-52 rounded-lg bg-black object-contain" controls muted playsinline preload="metadata"></video>
-                    </div>
-
-                    <div class="p-3.5 rounded-xl bg-[#0d0b14] border border-cyan-400/25 space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-xs font-black text-cyan-300">📦 متصفح فيديوهات GitHub</span>
-                            <div class="flex items-center gap-2">
-                                <button type="button" onclick="clearGithubBrowserCache()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-[11px] cursor-pointer">إعادة ضبط المستودع</button>
-                                <button id="btn-fetch-github-videos" type="button" onclick="fetchGithubVideosBrowser()" class="px-3 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-[11px] cursor-pointer">🔄 جلب الفيديوهات</button>
+                            <div class="sm:col-span-4 flex items-end">
+                                <button type="button" onclick="saveActiveTargetMedia()" class="w-full py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer transition">💾 حفظ فيديو الطبقة</button>
                             </div>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                            <input id="gh-repo-owner" type="text" dir="ltr" value="cgtevil" placeholder="المالك (owner)" class="sm:col-span-3 px-2.5 py-2 rounded-lg bg-[#161224] border border-white/10 text-white text-xs">
-                            <input id="gh-repo-name" type="text" dir="ltr" value="-" placeholder="المستودع (repo)" class="sm:col-span-3 px-2.5 py-2 rounded-lg bg-[#161224] border border-white/10 text-white text-xs">
-                            <input id="gh-repo-branch" type="text" dir="ltr" value="main" placeholder="الفرع (main)" class="sm:col-span-2 px-2.5 py-2 rounded-lg bg-[#161224] border border-white/10 text-white text-xs">
-                            <input id="gh-repo-path" type="text" dir="ltr" value="" placeholder="المجلد (اختياري)" class="sm:col-span-4 px-2.5 py-2 rounded-lg bg-[#161224] border border-white/10 text-white text-xs">
-                        </div>
-                        <div id="github-videos-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto">
-                            <div class="col-span-full text-[11px] text-slate-400 text-center py-2">اضغط "جلب الفيديوهات" لعرض ملفات MP4/WebM/MOV من مستودع GitHub.</div>
                         </div>
                     </div>
                 </section>
@@ -533,7 +488,6 @@
                     <nav class="space-y-1">
                         <button type="button" onclick="scrollStudioSection('studio-sec-layers', this)" class="studio-nav-item studio-nav-item-active cursor-pointer"><span>طبقات الدعم</span><span>1</span></button>
                         <button type="button" onclick="scrollStudioSection('studio-sec-obs', this)" class="studio-nav-item cursor-pointer"><span>روابط OBS</span><span>🔗</span></button>
-                        <button type="button" onclick="scrollStudioSection('studio-sec-video', this)" class="studio-nav-item cursor-pointer"><span>فيديو و GitHub</span><span>🎬</span></button>
                         <button type="button" onclick="scrollStudioSection('studio-sec-preview', this)" class="studio-nav-item cursor-pointer"><span>معاينة ونشر</span><span>👁️</span></button>
                         <button type="button" onclick="scrollStudioSection('studio-sec-incoming', this)" class="studio-nav-item cursor-pointer"><span>طلبات D1 الواردة</span><span>📥</span></button>
                         <button type="button" onclick="scrollStudioSection('studio-sec-approved', this)" class="studio-nav-item cursor-pointer"><span>الداعمون المقبولون</span><span>✅</span></button>
@@ -570,7 +524,6 @@
         const LOCAL_VIDEO_STORAGE_KEY = "cgtevil_alert_local_video_url";
         const YOUTUBE_VIDEO_STORAGE_KEY = "cgtevil_alert_youtube_video_id";
         const SUPPORT_LAYERS_STORAGE_KEY = "cgtevil_support_video_layers_v2";
-        const GH_REPO_CONFIG_KEY = "cgtevil_github_video_repo_cfg";
         const LATEST_DISPATCH_KEY = "cgtevil_latest_donation_alert";
         const WIDGET_CURSOR_STORAGE_KEY = "cgtevil_widget_last_seen_id";
         const WIDGET_SEEN_ALERTS_SESSION_KEY = "cgtevil_widget_seen_alert_ids";
@@ -582,7 +535,6 @@
         const COPY_UNLOCK_DELAY_MS = 20 * 1000;
         const ALERT_MAX_DURATION_MS = 120000;
         const WINDOW_NAME_PREFIX = "CGTEVIL_LIVE_ALERT::";
-        const VIDEO_FILE_EXTENSIONS = /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i;
 
         const DEFAULT_SUPPORT_LAYERS = [
             { id: "layer_1", name: "طبقة 1", minAmount: 3, maxAmount: 50, enabled: true, videoUrl: NEW_VIDEO_URL, youtubeVideoId: "" }
@@ -731,140 +683,6 @@
 
         function resolveNewVideoUrl(rawUrl) {
             return normalizeGithubVideoUrl(rawUrl);
-        }
-
-        function getGithubRepoConfig() {
-            const fallback = { owner: "cgtevil", repo: "-", branch: "main", path: "" };
-            try {
-                const raw = safeStorageGet(GH_REPO_CONFIG_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    return {
-                        owner: String(parsed.owner || fallback.owner).trim() || fallback.owner,
-                        repo: String(parsed.repo || fallback.repo).trim() || fallback.repo,
-                        branch: String(parsed.branch || fallback.branch).trim() || fallback.branch,
-                        path: String(parsed.path || "").trim().replace(/^\/+|\/+$/g, "")
-                    };
-                }
-                const host = (window.location.hostname || "").toLowerCase();
-                const pathParts = (window.location.pathname || "").split("/").filter(Boolean);
-                if (host.endsWith(".github.io")) {
-                    const owner = host.replace(".github.io", "");
-                    const repo = pathParts[0] || "-";
-                    return { owner, repo, branch: "main", path: "" };
-                }
-                return fallback;
-            } catch (e) {
-                return fallback;
-            }
-        }
-
-        function syncGithubRepoInputs() {
-            const cfg = getGithubRepoConfig();
-            const o = document.getElementById("gh-repo-owner");
-            const r = document.getElementById("gh-repo-name");
-            const b = document.getElementById("gh-repo-branch");
-            const p = document.getElementById("gh-repo-path");
-            if (o) o.value = cfg.owner;
-            if (r) r.value = cfg.repo;
-            if (b) b.value = cfg.branch;
-            if (p) p.value = cfg.path;
-        }
-
-        function clearGithubBrowserCache() {
-            try { localStorage.removeItem(GH_REPO_CONFIG_KEY); } catch (e) {}
-            syncGithubRepoInputs();
-            showToast("↩️ تمت إعادة ضبط إعدادات مستودع GitHub");
-        }
-
-        async function fetchGithubVideosBrowser() {
-            const owner = (document.getElementById("gh-repo-owner")?.value || "cgtevil").trim();
-            const repo = (document.getElementById("gh-repo-name")?.value || "-").trim();
-            const branch = (document.getElementById("gh-repo-branch")?.value || "main").trim() || "main";
-            const subPath = (document.getElementById("gh-repo-path")?.value || "").trim().replace(/^\/+|\/+$/g, "");
-            const listEl = document.getElementById("github-videos-list");
-            const btn = document.getElementById("btn-fetch-github-videos");
-
-            safeStorageSet(GH_REPO_CONFIG_KEY, JSON.stringify({ owner, repo, branch, path: subPath }));
-
-            if (!owner || !repo) {
-                showToast("⚠️ أدخل اسم المالك والمستودع أولاً");
-                return;
-            }
-            if (btn) { btn.disabled = true; btn.textContent = "⏳ جاري الجلب..."; }
-
-            const encodedPath = subPath ? `/${subPath.split("/").map(encodeURIComponent).join("/")}` : "";
-            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents${encodedPath}?ref=${encodeURIComponent(branch)}`;
-
-            try {
-                const res = await fetch(apiUrl, { headers: { Accept: "application/vnd.github+json" } });
-                if (!res.ok) throw new Error(`تعذر الوصول للمستودع (${res.status})`);
-                const data = await res.json();
-                const files = (Array.isArray(data) ? data : []).filter((f) => f && f.type === "file" && VIDEO_FILE_EXTENSIONS.test(f.name || ""));
-
-                if (!listEl) return;
-                if (!files.length) {
-                    listEl.innerHTML = `<div class="col-span-full text-[11px] text-amber-300 text-center py-2">لم يتم العثور على ملفات فيديو في هذا المسار.</div>`;
-                    return;
-                }
-
-                listEl.innerHTML = files.map((file) => {
-                    const rawUrl = file.download_url || `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${file.path}`;
-                    const sizeMb = file.size ? `${(file.size / (1024 * 1024)).toFixed(1)} MB` : "";
-                    return `
-                        <div class="p-2.5 rounded-xl bg-[#161224] border border-white/10 flex flex-col justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="text-xs font-bold text-white truncate" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
-                                <div class="text-[10px] text-slate-400">${escapeHtml(sizeMb || file.path)}</div>
-                            </div>
-                            <button type="button" onclick="applyGithubVideoToActiveTarget('${escapeJsAttr(rawUrl)}', '${escapeJsAttr(file.name)}')" class="w-full py-1.5 rounded-lg bg-cyan-400/20 hover:bg-cyan-400/35 border border-cyan-400/40 text-cyan-200 font-black text-[11px] cursor-pointer">
-                                حفظ وتنفيذ على الطبقة
-                            </button>
-                        </div>
-                    `;
-                }).join("");
-                showToast(`✅ تم جلب ${files.length} فيديو من GitHub`);
-            } catch (err) {
-                if (listEl) {
-                    listEl.innerHTML = `<div class="col-span-full text-[11px] text-rose-300 text-center py-2">${escapeHtml(err.message || "تعذر جلب الفيديوهات")}</div>`;
-                }
-                showToast(`⚠️ ${err.message || "تعذر جلب الفيديوهات من GitHub"}`);
-            } finally {
-                if (btn) { btn.disabled = false; btn.textContent = "🔄 جلب الفيديوهات"; }
-            }
-        }
-
-        async function applyGithubVideoToActiveTarget(rawUrl, fileName) {
-            const input = document.getElementById("active-target-video-url");
-            if (input) input.value = normalizeGithubVideoUrl(rawUrl);
-            await saveAndExecuteActiveLayer();
-            updateStudioInlinePreview();
-            showToast(`🎬 تم حفظ وتنفيذ ${fileName} على الطبقة المختارة فوراً`);
-        }
-
-        function toggleStudioInlinePreview(forceState = null) {
-            const box = document.getElementById("studio-inline-video-preview-box");
-            if (!box) return;
-            const next = typeof forceState === "boolean" ? forceState : box.classList.contains("hidden");
-            box.classList.toggle("hidden", !next);
-            if (next) updateStudioInlinePreview();
-            else {
-                const player = document.getElementById("studio-inline-video-player");
-                if (player) { try { player.pause(); } catch (e) {} player.removeAttribute("src"); }
-            }
-        }
-
-        function updateStudioInlinePreview() {
-            const box = document.getElementById("studio-inline-video-preview-box");
-            const player = document.getElementById("studio-inline-video-player");
-            if (!box || !player || box.classList.contains("hidden")) return;
-            const raw = (document.getElementById("active-target-video-url")?.value || "").trim();
-            const cleanUrl = normalizeGithubVideoUrl(raw || activeLocalVideoUrl || NEW_VIDEO_URL);
-            if (player.getAttribute("data-src") !== cleanUrl) {
-                player.setAttribute("data-src", cleanUrl);
-                player.src = cleanUrl;
-                player.load();
-            }
         }
 
         function formatLayerAmountRange(layer) {
@@ -1103,7 +921,7 @@
 
             return {
                 layerId: "default",
-                layerName: "المقطع الجديد",
+                layerName: "التنبيه الافتراضي",
                 layerRangeLabel: "خارج نطاق الطبقات",
                 video_url: fallbackVideo,
                 youtube_video_id: extractYoutubeVideoId(explicitYtId || activeYoutubeVideoId || "")
@@ -1113,7 +931,7 @@
         function formatAlertLayerTag(alertObj, matchedMedia) {
             if (alertObj && alertObj.layer_tag) return String(alertObj.layer_tag);
             if (alertObj && alertObj.is_manual_test && alertObj.layer_name) return `طبقة: ${alertObj.layer_name}`;
-            const layerName = matchedMedia?.layerName || "المقطع الجديد";
+            const layerName = matchedMedia?.layerName || "التنبيه الافتراضي";
             const rangeLabel = matchedMedia?.layerRangeLabel || "";
             return rangeLabel ? `${layerName} • ${rangeLabel}` : layerName;
         }
@@ -1122,7 +940,6 @@
             selectedLayerId = layerId === "default" || !supportLayers.some((l) => l.id === layerId) ? "default" : layerId;
             renderSupportLayersUI();
             syncActiveTargetMediaInputs();
-            updateStudioInlinePreview();
         }
 
         function toggleActiveLayerEnabled() {
@@ -1140,19 +957,17 @@
             const deleteBtn = document.getElementById("btn-delete-selected-layer");
             const toggleBtn = document.getElementById("btn-toggle-layer-enabled");
             const customFields = document.getElementById("custom-layer-fields");
-            const vidInput = document.getElementById("active-target-video-url");
-            const ytInput = document.getElementById("active-target-yt-url");
+            const vidInput = document.getElementById("selected-layer-video-url");
 
             const activeLayer = selectedLayerId === "default" ? null : supportLayers.find((l) => l.id === selectedLayerId);
 
             if (!activeLayer) {
                 selectedLayerId = "default";
-                if (badge) badge.textContent = "التنبيه الافتراضي (بالمقطع الجديد)";
+                if (badge) badge.textContent = "التنبيه الافتراضي (قابل لتخصيص فيديو الدونيشن)";
                 if (deleteBtn) deleteBtn.classList.add("hidden");
                 if (toggleBtn) toggleBtn.classList.add("hidden");
                 if (customFields) customFields.classList.add("hidden");
                 if (vidInput) vidInput.value = resolveNewVideoUrl(activeLocalVideoUrl);
-                if (ytInput) ytInput.value = buildYoutubeWatchUrl(activeYoutubeVideoId);
             } else {
                 if (badge) badge.textContent = `${activeLayer.name} (${formatLayerAmountRange(activeLayer)})`;
                 if (deleteBtn) deleteBtn.classList.remove("hidden");
@@ -1168,29 +983,31 @@
                 if (minInp) minInp.value = activeLayer.minAmount;
                 if (maxInp) maxInp.value = activeLayer.maxAmount ?? "";
                 if (vidInput) vidInput.value = resolveNewVideoUrl(activeLayer.videoUrl || activeLocalVideoUrl);
-                if (ytInput) ytInput.value = buildYoutubeWatchUrl(activeLayer.youtubeVideoId);
             }
-            updateYoutubeVideoStatusUI();
         }
 
         function saveActiveTargetMedia(silent = false) {
             if (!isStreamerAuthenticated()) { openLoginModal(); return false; }
-            const vidInput = document.getElementById("active-target-video-url");
-            const ytInput = document.getElementById("active-target-yt-url");
+            const vidInput = document.getElementById("selected-layer-video-url");
             const nextVid = resolveNewVideoUrl(vidInput?.value || activeLocalVideoUrl || NEW_VIDEO_URL);
-            const ytRaw = (ytInput?.value || "").trim();
-            const nextYt = extractYoutubeVideoId(ytRaw);
-            if (ytRaw && !nextYt) { showToast("⚠️ رابط اليوتيوب غير صحيح"); return false; }
+            if (vidInput) vidInput.value = nextVid;
 
             if (selectedLayerId === "default") {
                 activeLocalVideoUrl = nextVid;
-                activeYoutubeVideoId = nextYt;
                 safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
-                safeStorageSet(YOUTUBE_VIDEO_STORAGE_KEY, activeYoutubeVideoId);
                 preloadLocalVideo(activeLocalVideoUrl);
-                updateYoutubeVideoStatusUI();
                 renderSupportLayersUI();
-                if (!silent) showToast("✅ تم حفظ المقطع الجديد للتنبيه الافتراضي");
+                try {
+                    broadcastChannel?.postMessage({
+                        type: "SUPPORT_LAYERS_UPDATED",
+                        payload: {
+                            layers: supportLayers,
+                            defaultVideoUrl: activeLocalVideoUrl,
+                            deletedKeys: Array.from(permanentlyDeletedTierKeySet)
+                        }
+                    });
+                } catch (e) {}
+                if (!silent) showToast("✅ تم حفظ فيديو التنبيه الافتراضي");
                 return true;
             } else {
                 const idx = supportLayers.findIndex((l) => l.id === selectedLayerId);
@@ -1214,7 +1031,7 @@
                     maxAmount: parsedMax,
                     enabled: supportLayers[idx].enabled !== false,
                     videoUrl: nextVid,
-                    youtubeVideoId: nextYt
+                    youtubeVideoId: supportLayers[idx].youtubeVideoId || ""
                 };
                 saveSupportLayers(true);
                 if (!silent) showToast(`✅ تم حفظ إعدادات "${nextName}" (${formatLayerAmountRange(supportLayers[idx])})`);
@@ -1229,21 +1046,6 @@
             await syncLayersToServer(supportLayers);
             await previewActiveEditorTarget();
             showToast("⚡ تم حفظ المقطع وتنفيذه على الطبقة فوراً");
-        }
-
-        function clearActiveTargetYoutube() {
-            if (!isStreamerAuthenticated()) { openLoginModal(); return; }
-            const ytInput = document.getElementById("active-target-yt-url");
-            if (ytInput) ytInput.value = "";
-            if (selectedLayerId === "default") {
-                activeYoutubeVideoId = "";
-                safeStorageSet(YOUTUBE_VIDEO_STORAGE_KEY, "");
-            } else {
-                const idx = supportLayers.findIndex((l) => l.id === selectedLayerId);
-                if (idx !== -1) { supportLayers[idx].youtubeVideoId = ""; saveSupportLayers(true); }
-            }
-            updateYoutubeVideoStatusUI();
-            showToast("تمت إزالة فيديو اليوتيوب للطبقة المختارة");
         }
 
         async function deleteActiveEditorLayer() {
@@ -1319,9 +1121,9 @@
                 const id = "default_preview_" + Date.now();
                 payload = stripDonorPhoneArtifacts({
                     id, alert_uid: id, db_id: 0, is_manual_test: true, review_status: "approved",
-                    streamer_username: CORRECT_STREAMER_USER, donor_name: "معاينة المقطع الجديد", amount: 1,
-                    message: "عرض المقطع الجديد للبث المباشر", network: "libyana",
-                    layer_name: "المقطع الجديد", layer_tag: "المقطع الجديد • خارج نطاق الطبقات",
+                    streamer_username: CORRECT_STREAMER_USER, donor_name: "معاينة التنبيه الافتراضي", amount: 1,
+                    message: "عرض فيديو التنبيه الافتراضي للبث المباشر", network: "libyana",
+                    layer_name: "التنبيه الافتراضي", layer_tag: "التنبيه الافتراضي • خارج نطاق الطبقات",
                     video_url: resolveNewVideoUrl(activeLocalVideoUrl), youtube_video_id: activeYoutubeVideoId || "",
                     audio_settings: { muted: Boolean(isWidgetMuted), volume: Math.max(0, Math.min(1, widgetVolumeLevel)) },
                     created_at: new Date().toISOString()
@@ -1359,7 +1161,8 @@
             const minAmount = Math.round(Number(document.getElementById("new-layer-min")?.value || 0));
             const rawMax = String(document.getElementById("new-layer-max")?.value || "").trim();
             const maxAmount = rawMax ? Math.round(Number(rawMax)) : null;
-            const videoUrl = resolveNewVideoUrl(document.getElementById("new-layer-video")?.value || activeLocalVideoUrl);
+            const rawVideoInput = (document.getElementById("new-layer-video")?.value || "").trim();
+            const videoUrl = resolveNewVideoUrl(rawVideoInput || activeLocalVideoUrl);
             const ytRaw = (document.getElementById("new-layer-yt")?.value || "").trim();
             const youtubeVideoId = extractYoutubeVideoId(ytRaw);
 
@@ -1431,7 +1234,7 @@
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <div class="text-sm font-black text-white">التنبيه الافتراضي</div>
-                            <div class="text-[11px] text-slate-400 mt-0.5">يعرض المقطع الجديد للمبالغ خارج النطاق</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">يعرض الفيديو المخصص للمبالغ خارج النطاق</div>
                         </div>
                         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black ${isDefaultSelected ? "bg-amber-400 text-slate-950" : "border border-white/25 text-transparent"}">✓</span>
                     </div>
@@ -1597,7 +1400,7 @@
             const donorName = (document.getElementById("test-alert-donor")?.value || "").trim() || "داعم تجريبي";
             const parsedAmt = Number(document.getElementById("test-alert-amount")?.value);
             const amount = Number.isFinite(parsedAmt) && parsedAmt > 0 ? Math.round(parsedAmt) : 25;
-            const message = (document.getElementById("test-alert-message")?.value || "").trim() || "اختبار تنبيه دعم مباشر بالمقطع الجديد!";
+            const message = (document.getElementById("test-alert-message")?.value || "").trim() || "اختبار تنبيه دعم مباشر!";
             const testId = "test_alert_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
             const audioSnapshot = { muted: Boolean(isWidgetMuted), volume: Math.max(0, Math.min(1, widgetVolumeLevel)) };
             const matchedMedia = resolveMediaForDonationAmount(amount, activeLocalVideoUrl, activeYoutubeVideoId);
@@ -1907,7 +1710,6 @@
             } catch (e) {}
             return "";
         }
-        function buildYoutubeWatchUrl(videoId) { return videoId ? `https://www.youtube.com/watch?v=${videoId}` : ""; }
         function buildYoutubeEmbedUrl(videoId) { return videoId ? `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&modestbranding=1&playsinline=1` : ""; }
         function preloadLocalVideo(url) {
             if (!isWidgetMode()) return;
@@ -1921,16 +1723,6 @@
         function loadSavedYoutubeSettings() {
             const rawSaved = safeStorageGet(YOUTUBE_VIDEO_STORAGE_KEY);
             activeYoutubeVideoId = rawSaved !== null ? extractYoutubeVideoId(rawSaved) : DEFAULT_YOUTUBE_VIDEO_ID;
-        }
-        function updateYoutubeVideoStatusUI() {
-            const statusEl = document.getElementById("youtube-video-status");
-            if (!statusEl) return;
-            if (selectedLayerId === "default") {
-                statusEl.textContent = activeYoutubeVideoId ? `يوتيوب الافتراضي: ${activeYoutubeVideoId}` : `الفيديو الافتراضي: ${extractFileNameFromUrl(activeLocalVideoUrl)}`;
-            } else {
-                const layer = supportLayers.find((l) => l.id === selectedLayerId);
-                if (layer) statusEl.textContent = layer.youtubeVideoId ? `يوتيوب (${layer.name}): ${layer.youtubeVideoId}` : `فيديو (${layer.name}): ${extractFileNameFromUrl(layer.videoUrl || activeLocalVideoUrl)}`;
-            }
         }
         function isApiConfigured() { return Boolean(API_BASE_URL && !API_BASE_URL.includes("YOUR-SUBDOMAIN")); }
         function safeStorageGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -2018,11 +1810,6 @@
             textEl.textContent = message; box.classList.remove("hidden");
             clearTimeout(window.__toastTimer);
             window.__toastTimer = setTimeout(() => box.classList.add("hidden"), 3400);
-        }
-        function formatDateTime(isoStr) {
-            if (!isoStr) return "الآن";
-            const d = new Date(isoStr);
-            return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleString("ar-LY", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
         }
         function getNetworkLabel(net) { return net === "almadar" ? "المدار" : "ليبيانا"; }
         function getStatusBadge(status, notified) {
@@ -2138,12 +1925,11 @@
             const panel = document.getElementById("streamer-panel-modal");
             if (!panel) return;
             if (show) {
-                syncStreamerPanelInputs(); syncGithubRepoInputs(); renderSupportLayersUI(); syncActiveTargetMediaInputs();
+                syncStreamerPanelInputs(); renderSupportLayersUI(); syncActiveTargetMediaInputs();
                 updateStreamerSoundUI(); updateWidgetAudioControlUI();
                 fetchTiersFromServer(); fetchWidgetAudioSettingsFromServer();
                 panel.classList.remove("hidden"); bindButtonResilienceGuards(); fetchDonationsFromDb(true);
             } else {
-                toggleStudioInlinePreview(false);
                 panel.classList.add("hidden");
             }
         }
@@ -2578,10 +2364,17 @@
                 broadcastChannel.onmessage = (event) => {
                     const d = event?.data; if (!d) return;
                     if (d.type === "DONATIONS_UPDATED" && Array.isArray(d.payload?.items)) syncDonationsState(d.payload.items);
-                    else if (d.type === "SUPPORT_LAYERS_UPDATED" && Array.isArray(d.payload?.layers)) {
+                    else if (d.type === "SUPPORT_LAYERS_UPDATED") {
                         if (Array.isArray(d.payload?.deletedKeys)) markTierAsPermanentlyDeleted(d.payload.deletedKeys);
-                        supportLayers = sanitizeLayersList(d.payload.layers);
-                        safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
+                        if (d.payload?.defaultVideoUrl) {
+                            activeLocalVideoUrl = resolveNewVideoUrl(d.payload.defaultVideoUrl);
+                            safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                            preloadLocalVideo(activeLocalVideoUrl);
+                        }
+                        if (Array.isArray(d.payload?.layers)) {
+                            supportLayers = sanitizeLayersList(d.payload.layers);
+                            safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
+                        }
                         renderSupportLayersUI(); syncActiveTargetMediaInputs();
                     }
                     else if (d.type === "LIVE_ALERT_DISPATCH" && d.payload && isWidgetMode()) enqueueAlert(d.payload);
@@ -2620,9 +2413,8 @@
                 clearAllApprovedSupporters, deleteSingleDonation, reviewDonation, saveAndPublishStudioChanges, copyWidgetUrl,
                 copyRoleLink, renewTopSupportersInSupportPage, toggleWidgetAudioMute, setWidgetVolumeFromSlider, sendTestDonationAlert,
                 addSupportLayer, resetSupportLayersToDefault, selectLayerForEditing, saveActiveTargetMedia, saveAndExecuteActiveLayer,
-                clearActiveTargetYoutube, deleteActiveEditorLayer, previewActiveEditorTarget, toggleAddLayerForm, scrollStudioSection,
-                toggleActiveLayerEnabled, exportSupportLayersJson, importSupportLayersJson, fetchGithubVideosBrowser,
-                applyGithubVideoToActiveTarget, clearGithubBrowserCache, toggleStudioInlinePreview, updateStudioInlinePreview
+                previewActiveEditorTarget, deleteActiveEditorLayer, toggleAddLayerForm, scrollStudioSection,
+                toggleActiveLayerEnabled, exportSupportLayersJson, importSupportLayersJson
             });
         }
         function initApp() {
@@ -2630,7 +2422,7 @@
             const params = getCombinedUrlParams();
             const urlYt = extractYoutubeVideoId(params.get("yt") || params.get("youtube_url") || params.get("v") || "");
             if (urlYt) { activeYoutubeVideoId = urlYt; safeStorageSet(YOUTUBE_VIDEO_STORAGE_KEY, activeYoutubeVideoId); }
-            exposeGlobalButtonHandlers(); bindButtonResilienceGuards(); syncGithubRepoInputs(); renderSupportLayersUI(); syncActiveTargetMediaInputs(); initRealtimeSync();
+            exposeGlobalButtonHandlers(); bindButtonResilienceGuards(); renderSupportLayersUI(); syncActiveTargetMediaInputs(); initRealtimeSync();
             if (isTopWidgetMode()) activateTopWidgetView();
             else if (isWidgetMode()) {
                 loadWidgetAudioSettings(); loadSeenWidgetAlerts(); sessionStorage.removeItem(WIDGET_CURSOR_STORAGE_KEY); purgeAllStoredWidgetAlerts();
@@ -2639,7 +2431,7 @@
                 preloadLocalVideo(activeLocalVideoUrl); fetchTiersFromServer(); fetchWidgetAudioSettingsFromServer().finally(pollApprovedLiveAlertsForWidget);
             } else {
                 loadWidgetAudioSettings(); fetchTiersFromServer(); fetchWidgetAudioSettingsFromServer();
-                updateAuthUI(); updateNetworkAmountUI(); updateYoutubeVideoStatusUI(); updateTransferCooldownUI();
+                updateAuthUI(); updateNetworkAmountUI(); updateTransferCooldownUI();
                 clearInterval(window.__cooldownInterval); window.__cooldownInterval = setInterval(updateTransferCooldownUI, 1000);
                 if (isStreamerAuthenticated()) fetchDonationsFromDb(true);
                 syncStreamerPanelInputs(); startStreamerBackgroundPolling();
