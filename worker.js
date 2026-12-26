@@ -1,7 +1,3 @@
-var __defProp = Object.defineProperty;
-var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
-
-// worker.js
 var DEFAULT_USER = "cgt_evil";
 var DEFAULT_PASS = "cgt_evil01";
 var DEFAULT_SECRET = "cgtevil-worker-secret-2026";
@@ -39,7 +35,6 @@ function extractYouTubeId(rawValue) {
   } catch {}
   return "";
 }
-__name(extractYouTubeId, "extractYouTubeId");
 
 function sanitizeVideoUrl(rawUrl, fallback = NEW_DEFAULT_VIDEO_URL) {
   const clean = String(rawUrl || "").trim().slice(0, 400);
@@ -70,7 +65,6 @@ function sanitizeVideoUrl(rawUrl, fallback = NEW_DEFAULT_VIDEO_URL) {
   } catch {}
   return fallback;
 }
-__name(sanitizeVideoUrl, "sanitizeVideoUrl");
 
 function resolveMediaInput(sourceObj = {}, fallbackVideoUrl = NEW_DEFAULT_VIDEO_URL) {
   const rawYt = sourceObj.youtube_video_id ?? sourceObj.youtubeVideoId ?? sourceObj.youtube_url ?? sourceObj.youtubeUrl ?? "";
@@ -91,7 +85,6 @@ function resolveMediaInput(sourceObj = {}, fallbackVideoUrl = NEW_DEFAULT_VIDEO_
     has_explicit_media: !isDefault
   };
 }
-__name(resolveMediaInput, "resolveMediaInput");
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -99,7 +92,6 @@ function jsonResponse(data, status = 200) {
     headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS }
   });
 }
-__name(jsonResponse, "jsonResponse");
 
 function toBase64Url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
@@ -107,13 +99,11 @@ function toBase64Url(input) {
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
-__name(toBase64Url, "toBase64Url");
 
 function fromBase64UrlToJson(b64Url) {
   const normalized = b64Url.replace(/-/g, "+").replace(/_/g, "/");
   return JSON.parse(atob(normalized + "=".repeat((4 - normalized.length % 4) % 4)));
 }
-__name(fromBase64UrlToJson, "fromBase64UrlToJson");
 
 async function signToken(payloadObj, secret) {
   const headerB64 = toBase64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
@@ -123,7 +113,6 @@ async function signToken(payloadObj, secret) {
   const sigBuffer = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
   return `${data}.${toBase64Url(new Uint8Array(sigBuffer))}`;
 }
-__name(signToken, "signToken");
 
 async function verifyToken(token, secret, expectedSub = DEFAULT_USER) {
   try {
@@ -146,23 +135,19 @@ async function verifyToken(token, secret, expectedSub = DEFAULT_USER) {
     return null;
   }
 }
-__name(verifyToken, "verifyToken");
 
 function getAuthSecret(env) { return env?.JWT_SECRET ? String(env.JWT_SECRET) : DEFAULT_SECRET; }
-__name(getAuthSecret, "getAuthSecret");
 function getStreamerPassword(env) { return env?.STREAMER_PASS ? String(env.STREAMER_PASS) : DEFAULT_PASS; }
-__name(getStreamerPassword, "getStreamerPassword");
 
 async function getVerifiedStreamerPayload(request, env) {
   const authHeader = request.headers.get("Authorization") || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   return await verifyToken(token, getAuthSecret(env), DEFAULT_USER);
 }
-__name(getVerifiedStreamerPayload, "getVerifiedStreamerPayload");
+
 async function isAuthorizedStreamer(request, env) {
   return Boolean(await getVerifiedStreamerPayload(request, env));
 }
-__name(isAuthorizedStreamer, "isAuthorizedStreamer");
 
 async function ensureSchema(db) {
   await db.prepare(`
@@ -232,7 +217,6 @@ async function ensureSchema(db) {
   if (!existingTierCols.has("youtube_video_id")) await db.prepare("ALTER TABLE tiers ADD COLUMN youtube_video_id TEXT DEFAULT ''").run();
   if (!existingTierCols.has("enabled")) await db.prepare("ALTER TABLE tiers ADD COLUMN enabled INTEGER DEFAULT 1").run();
 }
-__name(ensureSchema, "ensureSchema");
 
 function normalizeAudioSettings(raw) {
   if (!raw || typeof raw !== "object") return { muted: false, volume: 100 };
@@ -243,7 +227,6 @@ function normalizeAudioSettings(raw) {
   else volNum = Math.round(volNum);
   return { muted, volume: Math.max(0, Math.min(100, volNum)) };
 }
-__name(normalizeAudioSettings, "normalizeAudioSettings");
 
 function formatAudioPayload(audio, defaultVideoUrl = NEW_DEFAULT_VIDEO_URL) {
   const cleanVideo = sanitizeVideoUrl(defaultVideoUrl, NEW_DEFAULT_VIDEO_URL);
@@ -253,7 +236,6 @@ function formatAudioPayload(audio, defaultVideoUrl = NEW_DEFAULT_VIDEO_URL) {
     audio_settings: { muted: audio.muted, volume: audio.volume / 100, default_video_url: cleanVideo }
   };
 }
-__name(formatAudioPayload, "formatAudioPayload");
 
 async function getWidgetSettingsForStreamer(db, streamerUsername) {
   const row = await db.prepare("SELECT muted, volume, default_video_url FROM widget_audio_settings WHERE streamer_username = ? LIMIT 1").bind(streamerUsername).first();
@@ -264,7 +246,6 @@ async function getWidgetSettingsForStreamer(db, streamerUsername) {
     default_video_url: sanitizeVideoUrl(row.default_video_url, NEW_DEFAULT_VIDEO_URL)
   };
 }
-__name(getWidgetSettingsForStreamer, "getWidgetSettingsForStreamer");
 
 async function saveWidgetSettingsForStreamer(db, streamerUsername, payloadObj = {}, currentSettings = null) {
   const current = currentSettings || await getWidgetSettingsForStreamer(db, streamerUsername);
@@ -283,7 +264,6 @@ async function saveWidgetSettingsForStreamer(db, streamerUsername, payloadObj = 
   `).bind(streamerUsername, normalized.muted ? 1 : 0, normalized.volume, defaultVideoUrl, nowIso).run();
   return { ...normalized, default_video_url: defaultVideoUrl };
 }
-__name(saveWidgetSettingsForStreamer, "saveWidgetSettingsForStreamer");
 
 function mapTierRow(row, fallbackUser = DEFAULT_USER, fallbackVideo = NEW_DEFAULT_VIDEO_URL) {
   const rawMax = row.max_amount === null || row.max_amount === void 0 ? null : Number(row.max_amount);
@@ -304,7 +284,6 @@ function mapTierRow(row, fallbackUser = DEFAULT_USER, fallbackVideo = NEW_DEFAUL
     updated_at: row.updated_at
   };
 }
-__name(mapTierRow, "mapTierRow");
 
 async function getTiersForStreamer(db, streamerUsername, fallbackVideo = NEW_DEFAULT_VIDEO_URL) {
   const rows = await db.prepare(`
@@ -314,7 +293,6 @@ async function getTiersForStreamer(db, streamerUsername, fallbackVideo = NEW_DEF
   `).bind(streamerUsername).all();
   return (rows.results || []).map((r) => mapTierRow(r, streamerUsername, fallbackVideo));
 }
-__name(getTiersForStreamer, "getTiersForStreamer");
 
 async function resolveTierMediaForAmount(db, streamerUsername, amount, body = {}, fallbackVideo = NEW_DEFAULT_VIDEO_URL) {
   const cleanFallback = sanitizeVideoUrl(fallbackVideo, NEW_DEFAULT_VIDEO_URL);
@@ -366,7 +344,6 @@ async function resolveTierMediaForAmount(db, streamerUsername, amount, body = {}
     youtube_video_id: ""
   };
 }
-__name(resolveTierMediaForAmount, "resolveTierMediaForAmount");
 
 function mapDonationRow(row, fallbackUser = DEFAULT_USER, widgetSettings = null) {
   const isTest = Number(row.is_test) === 1;
@@ -399,13 +376,11 @@ function mapDonationRow(row, fallbackUser = DEFAULT_USER, widgetSettings = null)
     reviewed_at: row.reviewed_at || ""
   };
 }
-__name(mapDonationRow, "mapDonationRow");
 
 function parseIdList(rawArray) {
   if (!Array.isArray(rawArray)) return [];
   return [...new Set(rawArray.map((x) => String(x || "").trim()).filter(Boolean))];
 }
-__name(parseIdList, "parseIdList");
 
 async function getDonationByUidOrId(db, streamerUsername, uidOrId) {
   return await db.prepare(`
@@ -414,9 +389,8 @@ async function getDonationByUidOrId(db, streamerUsername, uidOrId) {
     LIMIT 1
   `).bind(streamerUsername, uidOrId, uidOrId).first();
 }
-__name(getDonationByUidOrId, "getDonationByUidOrId");
 
-var worker_default = {
+export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     const url = new URL(request.url);
@@ -596,38 +570,45 @@ var worker_default = {
         const body = await request.json().catch(() => ({}));
         const targetStreamer = String(body.streamer_username || body.streamer || expectedUser).trim() || expectedUser;
         const donorName = String(body.donor_name || "").trim().slice(0, 40);
-        const amount = Number(body.amount);
-        const network = body.network === "almadar" ? "almadar" : "libyana";
-        const maxAmount = network === "almadar" ? 20 : 50;
-        if (!donorName) return jsonResponse({ ok: false, error: "اسم الداعم مطلوب" }, 400);
-        if (!Number.isInteger(amount) || amount < 3 || amount > maxAmount) {
-          return jsonResponse({ ok: false, error: `المبلغ يجب أن يكون بين 3 و ${maxAmount} د.ل` }, 400);
+        const amount = Math.round(Number(body.amount || 0));
+        if (!donorName || !Number.isFinite(amount) || amount <= 0) {
+          return jsonResponse({ ok: false, error: "بيانات التبرع غير مكتملة" }, 400);
         }
         const settings = await getWidgetSettingsForStreamer(env.DB, targetStreamer);
-        const alertUid = String(body.alert_uid || body.id || `alert_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).trim().slice(0, 100);
-        const message = String(body.message || "دعم مباشر للبث!").trim().slice(0, 140);
-        const trackingCode = String(body.tracking_code || "").trim().slice(0, 20);
-        const senderLastDigits = String(body.sender_last_digits || "").replace(/\D/g, "").slice(0, 4);
-        const copiedCode = body.copied_code ? 1 : 0;
-        const elapsedSeconds = Math.max(0, Math.min(3600, Math.round(Number(body.elapsed_seconds) || 0)));
-        const deviceId = String(body.device_id || "").trim().slice(0, 80);
         const resolvedMedia = await resolveTierMediaForAmount(env.DB, targetStreamer, amount, body, settings.default_video_url);
         const youtubeVideoId = String(resolvedMedia.youtube_video_id || "").trim().slice(0, 30);
         const videoUrl = youtubeVideoId ? "" : sanitizeVideoUrl(resolvedMedia.video_url, settings.default_video_url);
-        const createdAt = body.created_at ? String(body.created_at).slice(0, 40) : new Date().toISOString();
+        const alertUid = String(body.alert_uid || body.id || `alert_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).trim().slice(0, 100);
+        const message = String(body.message || "").trim().slice(0, 160);
+        const trackingCode = String(body.tracking_code || "").trim().slice(0, 30);
+        const senderLastDigits = String(body.sender_last_digits || "").replace(/[^0-9]/g, "").slice(0, 4);
+        const copiedCode = Number(body.copied_code) === 1 ? 1 : 0;
+        const elapsedSeconds = Math.max(0, Math.round(Number(body.elapsed_seconds) || 0));
+        const network = body.network === "almadar" ? "almadar" : "libyana";
+        const deviceId = String(body.device_id || "").trim().slice(0, 80);
+        const createdAt = String(body.created_at || new Date().toISOString());
+
         await env.DB.prepare(`
-          INSERT OR IGNORE INTO donations (
+          INSERT INTO donations (
             alert_uid, streamer_username, device_id, donor_name, amount, message,
             tracking_code, sender_last_digits, copied_code, elapsed_seconds,
             network, tier_key, video_url, youtube_video_id, review_status, alert_notified, is_test, created_at, reviewed_at
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?, '')
+          ON CONFLICT(alert_uid) DO UPDATE SET
+            tier_key = excluded.tier_key,
+            video_url = excluded.video_url,
+            youtube_video_id = excluded.youtube_video_id
         `).bind(
           alertUid, targetStreamer, deviceId, donorName, amount, message,
           trackingCode, senderLastDigits, copiedCode, elapsedSeconds,
           network, resolvedMedia.tier_key || "", videoUrl, youtubeVideoId, createdAt
         ).run();
+
         const created = await getDonationByUidOrId(env.DB, targetStreamer, alertUid);
-        return jsonResponse({ ok: true, item: created ? mapDonationRow(created, targetStreamer, settings) : null }, 201);
+        return jsonResponse({
+          ok: true,
+          item: created ? mapDonationRow(created, targetStreamer, settings) : null
+        }, 201);
       }
 
       const reviewMatch = path.match(/^\/api\/donations\/([^/]+)\/(approve|reject)$/);
@@ -635,15 +616,34 @@ var worker_default = {
         if (!await isAuthorizedStreamer(request, env)) return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         const targetStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
         const uidOrId = decodeURIComponent(reviewMatch[1]);
-        const nextStatus = reviewMatch[2] === "approve" ? "approved" : "rejected";
+        const action = reviewMatch[2] === "reject" ? "rejected" : "approved";
+        const existingRow = await getDonationByUidOrId(env.DB, targetStreamer, uidOrId);
+        if (!existingRow) return jsonResponse({ ok: false, error: "الطلب غير موجود" }, 404);
+
+        const settings = await getWidgetSettingsForStreamer(env.DB, targetStreamer);
+        const resolvedMedia = await resolveTierMediaForAmount(
+          env.DB,
+          targetStreamer,
+          existingRow.amount,
+          { tier_key: existingRow.tier_key, youtube_video_id: existingRow.youtube_video_id },
+          settings.default_video_url
+        );
+        const nextYtId = resolvedMedia.youtube_video_id || extractYouTubeId(existingRow.youtube_video_id);
+        const nextVideoUrl = nextYtId ? "" : sanitizeVideoUrl(resolvedMedia.video_url || existingRow.video_url, settings.default_video_url);
         const reviewedAt = new Date().toISOString();
+
         await env.DB.prepare(`
           UPDATE donations
-          SET review_status = ?, alert_notified = 0, reviewed_at = ?
-          WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)
-        `).bind(nextStatus, reviewedAt, targetStreamer, uidOrId, uidOrId).run();
-        const updated = await getDonationByUidOrId(env.DB, targetStreamer, uidOrId);
-        const settings = await getWidgetSettingsForStreamer(env.DB, targetStreamer);
+          SET review_status = ?,
+              alert_notified = 0,
+              tier_key = ?,
+              video_url = ?,
+              youtube_video_id = ?,
+              reviewed_at = ?
+          WHERE id = ?
+        `).bind(action, resolvedMedia.tier_key || existingRow.tier_key || "", nextVideoUrl, nextYtId, reviewedAt, existingRow.id).run();
+
+        const updated = await getDonationByUidOrId(env.DB, targetStreamer, existingRow.alert_uid);
         return jsonResponse({ ok: true, item: updated ? mapDonationRow(updated, targetStreamer, settings) : null });
       }
 
@@ -652,10 +652,10 @@ var worker_default = {
         const body = await request.json().catch(() => ({}));
         const targetStreamer = String(body.streamer_username || body.streamer || expectedUser).trim() || expectedUser;
         const uids = parseIdList(body.alert_uids || body.ids || []);
-        if (!uids.length) return jsonResponse({ ok: true, deleted: 0 });
+        if (!uids.length) return jsonResponse({ ok: true, deleted_count: 0 });
         const ph = uids.map(() => "?").join(",");
         const res = await env.DB.prepare(`DELETE FROM donations WHERE streamer_username = ? AND (alert_uid IN (${ph}) OR CAST(id AS TEXT) IN (${ph}))`).bind(targetStreamer, ...uids, ...uids).run();
-        return jsonResponse({ ok: true, deleted: Number(res?.meta?.changes || 0) });
+        return jsonResponse({ ok: true, deleted_count: Number(res.meta?.changes || 0) });
       }
 
       const donationDeleteMatch = path.match(/^\/api\/donations\/([^/]+)$/);
@@ -664,14 +664,12 @@ var worker_default = {
         const targetStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
         const uidOrId = decodeURIComponent(donationDeleteMatch[1]);
         const res = await env.DB.prepare("DELETE FROM donations WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)").bind(targetStreamer, uidOrId, uidOrId).run();
-        return jsonResponse({ ok: true, deleted: Number(res?.meta?.changes || 0) });
+        return jsonResponse({ ok: true, deleted: uidOrId, changes: Number(res.meta?.changes || 0) });
       }
 
       return jsonResponse({ ok: false, error: "المسار غير موجود" }, 404);
     } catch (err) {
-      return jsonResponse({ ok: false, error: err?.message || "خطأ داخلي في Worker" }, 500);
+      return jsonResponse({ ok: false, error: err?.message || "خطأ داخلي في الخادم" }, 500);
     }
   }
 };
-
-export { worker_default as default };
