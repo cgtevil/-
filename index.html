@@ -1137,6 +1137,7 @@
                     id, alert_uid: id, db_id: 0, is_manual_test: true, review_status: "approved",
                     streamer_username: CORRECT_STREAMER_USER, donor_name: `معاينة ${layer.name}`, amount: previewAmt,
                     message: `${layer.name} (${formatLayerAmountRange(layer)})`, network: "libyana",
+                    tier_key: layer.tier_key || layer.id,
                     layer_name: layer.name, layer_tag: `${layer.name} • ${formatLayerAmountRange(layer)}`,
                     video_url: resolveNewVideoUrl(layer.videoUrl || activeLocalVideoUrl), youtube_video_id: layer.youtubeVideoId || "",
                     audio_settings: { muted: Boolean(isWidgetMuted), volume: Math.max(0, Math.min(1, widgetVolumeLevel)) },
@@ -1408,6 +1409,7 @@
             const testPayload = stripDonorPhoneArtifacts({
                 id: testId, alert_uid: testId, db_id: 0, is_manual_test: true, review_status: "approved",
                 streamer_username: CORRECT_STREAMER_USER, donor_name: donorName, amount, message, network: "libyana",
+                tier_key: matchedMedia.layerId !== "default" ? matchedMedia.layerId : "",
                 layer_name: matchedMedia.layerName, layer_tag: `${matchedMedia.layerName} • ${matchedMedia.layerRangeLabel}`,
                 video_url: matchedMedia.video_url, youtube_video_id: matchedMedia.youtube_video_id,
                 audio_settings: audioSnapshot, muted: audioSnapshot.muted, volume: audioSnapshot.volume, created_at: new Date().toISOString()
@@ -2337,22 +2339,36 @@
                     if (!alert || alert.review_status === "rejected") return;
                     const sid = String(alert.alert_uid || alert.id || "").trim();
                     if (!sid || seenWidgetAlertIds.has(sid)) return;
-                    const serverYt = extractYoutubeVideoId(alert.youtube_video_id || "");
-                    const serverVideo = serverYt ? "" : String(alert.video_url || "").trim();
-                    const matched = (serverYt || serverVideo)
+
+                    const tierKey = String(alert.tier_key || "").trim();
+                    const matchedByKey = tierKey
+                        ? filterOutDeletedTiers(supportLayers).find((l) => l && l.enabled !== false && (l.id === tierKey || l.tier_key === tierKey))
+                        : null;
+
+                    const matched = matchedByKey
                         ? {
-                            layerName: alert.layer_name || "طبقة الدعم",
-                            video_url: resolveNewVideoUrl(serverVideo),
-                            youtube_video_id: serverYt
-                          }
+                            layerId: matchedByKey.id,
+                            layerName: matchedByKey.name,
+                            layerRangeLabel: formatLayerAmountRange(matchedByKey),
+                            video_url: resolveNewVideoUrl(matchedByKey.videoUrl || activeLocalVideoUrl),
+                            youtube_video_id: extractYoutubeVideoId(matchedByKey.youtubeVideoId || "")
+                        }
                         : resolveMediaForDonationAmount(alert.amount, activeLocalVideoUrl, activeYoutubeVideoId);
+
+                    const finalYtId = matched.youtube_video_id || extractYoutubeVideoId(alert.youtube_video_id || "");
+                    const finalVideoUrl = finalYtId
+                        ? ""
+                        : resolveNewVideoUrl(matched.video_url || alert.video_url || activeLocalVideoUrl);
+
                     enqueueAlert(Object.assign({}, alert, {
                         id: sid,
                         alert_uid: sid,
                         manual_approval_token: `server-approved-${sid}`,
-                        layer_name: alert.layer_name || matched.layerName,
-                        video_url: matched.youtube_video_id ? "" : matched.video_url,
-                        youtube_video_id: matched.youtube_video_id,
+                        tier_key: matched.layerId && matched.layerId !== "default" ? matched.layerId : tierKey,
+                        layer_name: matched.layerName || alert.layer_name || "طبقة الدعم",
+                        layer_tag: matched.layerRangeLabel ? `${matched.layerName} • ${matched.layerRangeLabel}` : (alert.layer_tag || ""),
+                        video_url: finalVideoUrl,
+                        youtube_video_id: finalYtId,
                         review_status: "approved"
                     }));
                 });
