@@ -36,12 +36,27 @@ function extractYouTubeId(rawValue) {
   return "";
 }
 
+function extractDefaultVideoCandidate(obj = {}) {
+  if (!obj || typeof obj !== "object") return "";
+  return (
+    obj.default_video_url ??
+    obj.defaultVideoUrl ??
+    obj.default_alert_video ??
+    obj.defaultAlertVideo ??
+    obj.alert_video ??
+    obj.alertVideo ??
+    obj.video_url ??
+    obj.videoUrl ??
+    ""
+  );
+}
+
 function sanitizeVideoUrl(rawUrl, fallback = NEW_DEFAULT_VIDEO_URL) {
   const clean = String(rawUrl || "").trim().slice(0, 400);
   if (!clean) return fallback;
   if (clean === LEGACY_OLD_VIDEO_URL) return NEW_DEFAULT_VIDEO_URL;
   if (!/^https?:\/\//i.test(clean) && !clean.startsWith("/")) {
-    const relPath = clean.replace(/^(\.\/|blob\/main\/|raw\/main\/)/, "");
+    const relPath = clean.replace(/^(\.\/|blob\/main\/|raw\/main\/|refs\/heads\/main\/)/, "");
     if (/^[a-zA-Z0-9._/-]+\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(relPath)) {
       return `${GITHUB_RAW_BASE}${relPath}`;
     }
@@ -50,7 +65,11 @@ function sanitizeVideoUrl(rawUrl, fallback = NEW_DEFAULT_VIDEO_URL) {
     const u = new URL(clean);
     const parts = u.pathname.split("/").filter(Boolean);
     if (u.hostname === "github.com" && parts.length >= 5 && (parts[2] === "blob" || parts[2] === "raw")) {
-      return `https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/${parts[3]}/${parts.slice(4).join("/")}`;
+      const branch = parts[3] === "refs" && parts[4] === "heads" ? parts[5] : parts[3];
+      const rest = parts[3] === "refs" && parts[4] === "heads" ? parts.slice(6) : parts.slice(4);
+      if (branch && rest.length > 0) {
+        return `https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/${branch}/${rest.join("/")}`;
+      }
     }
     if (u.hostname === "media.githubusercontent.com" && parts.length >= 4) {
       const branch = parts[2] === "media" ? parts[3] : parts[2];
@@ -250,7 +269,7 @@ async function getWidgetSettingsForStreamer(db, streamerUsername) {
 async function saveWidgetSettingsForStreamer(db, streamerUsername, payloadObj = {}, currentSettings = null) {
   const current = currentSettings || await getWidgetSettingsForStreamer(db, streamerUsername);
   const normalized = normalizeAudioSettings(payloadObj);
-  const rawVideo = payloadObj.default_video_url ?? payloadObj.defaultVideoUrl ?? payloadObj.video_url ?? current.default_video_url;
+  const rawVideo = extractDefaultVideoCandidate(payloadObj) || current.default_video_url;
   const defaultVideoUrl = sanitizeVideoUrl(rawVideo, current.default_video_url || NEW_DEFAULT_VIDEO_URL);
   const nowIso = new Date().toISOString();
   await db.prepare(`
@@ -296,6 +315,16 @@ async function getTiersForStreamer(db, streamerUsername, fallbackVideo = NEW_DEF
 
 async function resolveTierMediaForAmount(db, streamerUsername, amount, body = {}, fallbackVideo = NEW_DEFAULT_VIDEO_URL) {
   const cleanFallback = sanitizeVideoUrl(fallbackVideo, NEW_DEFAULT_VIDEO_URL);
+  if (body && body.force_default_video === true) {
+    return {
+      matched: false,
+      resolved_from: "default_forced",
+      tier_key: "",
+      layer_name: "التنبيه الافتراضي",
+      video_url: cleanFallback,
+      youtube_video_id: ""
+    };
+  }
   const explicitMedia = resolveMediaInput(body, cleanFallback);
   const requestedTierKey = String(body.tier_key || body.tierKey || "").trim();
   const tiers = (await getTiersForStreamer(db, streamerUsername, cleanFallback)).filter((t) => t.enabled !== false);
@@ -305,6 +334,7 @@ async function resolveTierMediaForAmount(db, streamerUsername, amount, body = {}
       const ytId = extractYouTubeId(byKey.youtube_video_id);
       return {
         matched: true,
+        resolved_from: "tier_key",
         tier_key: byKey.tier_key,
         layer_name: byKey.name,
         video_url: ytId ? "" : sanitizeVideoUrl(byKey.video_url, cleanFallback),
@@ -321,6 +351,7 @@ async function resolveTierMediaForAmount(db, streamerUsername, amount, body = {}
     const ytId = extractYouTubeId(matched.youtube_video_id);
     return {
       matched: true,
+      resolved_from: "tier_amount",
       tier_key: matched.tier_key,
       layer_name: matched.name,
       video_url: ytId ? "" : sanitizeVideoUrl(matched.video_url, cleanFallback),
@@ -330,6 +361,7 @@ async function resolveTierMediaForAmount(db, streamerUsername, amount, body = {}
   if (explicitMedia.has_explicit_media) {
     return {
       matched: true,
+      resolved_from: "explicit_media",
       tier_key: requestedTierKey || "custom_media",
       layer_name: "مقطع مخصص",
       video_url: explicitMedia.youtube_video_id ? "" : explicitMedia.video_url,
@@ -338,6 +370,7 @@ async function resolveTierMediaForAmount(db, streamerUsername, amount, body = {}
   }
   return {
     matched: false,
+    resolved_from: "default",
     tier_key: "",
     layer_name: "التنبيه الافتراضي",
     video_url: cleanFallback,
@@ -438,8 +471,9 @@ export default {
         const body = await request.json().catch(() => ({}));
         const targetStreamer = String(body.streamer_username || body.streamer || expectedUser).trim() || expectedUser;
         const currentSettings = await getWidgetSettingsForStreamer(env.DB, targetStreamer);
-        const nextDefaultVideo = body.default_video_url || body.defaultVideoUrl
-          ? (await saveWidgetSettingsForStreamer(env.DB, targetStreamer, { ...currentSettings, default_video_url: body.default_video_url || body.defaultVideoUrl }, currentSettings)).default_video_url
+        const candidateDefaultVideo = extractDefaultVideoCandidate(body);
+        const nextDefaultVideo = candidateDefaultVideo
+          ? (await saveWidgetSettingsForStreamer(env.DB, targetStreamer, { ...currentSettings, default_video_url: candidateDefaultVideo }, currentSettings)).default_video_url
           : currentSettings.default_video_url;
         const nowIso = new Date().toISOString();
         const incomingList = Array.isArray(body.tiers) ? body.tiers : Array.isArray(body.items) ? body.items : null;
@@ -497,7 +531,12 @@ export default {
         const body = await request.json().catch(() => ({}));
         const targetStreamer = String(body.streamer_username || body.streamer || expectedUser).trim() || expectedUser;
         let settings = await getWidgetSettingsForStreamer(env.DB, targetStreamer);
-        const incomingAudioRaw = body.audio_settings || body.audio || (typeof body.muted !== "undefined" || typeof body.volume !== "undefined" || body.default_video_url ? { muted: body.muted, volume: body.volume, default_video_url: body.default_video_url } : null);
+        const candidateVideo = extractDefaultVideoCandidate(body);
+        const incomingAudioRaw = body.audio_settings || body.audio || (
+          typeof body.muted !== "undefined" || typeof body.volume !== "undefined" || candidateVideo
+            ? { muted: body.muted, volume: body.volume, default_video_url: candidateVideo || settings.default_video_url }
+            : null
+        );
         if (incomingAudioRaw) settings = await saveWidgetSettingsForStreamer(env.DB, targetStreamer, incomingAudioRaw, settings);
         const donorName = String(body.donor_name || "داعم تجريبي").trim().slice(0, 40) || "داعم تجريبي";
         const amount = Number.isFinite(Number(body.amount)) && Number(body.amount) > 0 ? Math.min(999999, Math.round(Number(body.amount))) : 25;
@@ -520,8 +559,9 @@ export default {
         if (mapped) {
           mapped.layer_name = resolvedMedia.layer_name;
           mapped.tier_key = resolvedMedia.tier_key;
+          mapped.resolved_from = resolvedMedia.resolved_from;
         }
-        return jsonResponse({ ok: true, item: mapped, ...formatAudioPayload(settings, settings.default_video_url) }, 201);
+        return jsonResponse({ ok: true, resolved_from: resolvedMedia.resolved_from, item: mapped, ...formatAudioPayload(settings, settings.default_video_url) }, 201);
       }
 
       if (path === "/api/alerts/pending-dispatch" && method === "GET") {
@@ -629,7 +669,8 @@ export default {
           {
             tier_key: body.tier_key || body.tierKey || existingRow.tier_key,
             alert_video: body.alert_video ?? body.video_url ?? body.videoUrl,
-            youtube_video_id: body.youtube_video_id ?? body.youtubeVideoId
+            youtube_video_id: body.youtube_video_id ?? body.youtubeVideoId,
+            force_default_video: body.force_default_video === true
           },
           settings.default_video_url
         );
@@ -649,7 +690,7 @@ export default {
         `).bind(action, resolvedMedia.tier_key || "", nextVideoUrl, nextYtId, reviewedAt, existingRow.id).run();
 
         const updated = await getDonationByUidOrId(env.DB, targetStreamer, existingRow.alert_uid);
-        return jsonResponse({ ok: true, item: updated ? mapDonationRow(updated, targetStreamer, settings) : null });
+        return jsonResponse({ ok: true, resolved_from: resolvedMedia.resolved_from, item: updated ? mapDonationRow(updated, targetStreamer, settings) : null });
       }
 
       if (path === "/api/donations/clear" && method === "POST") {
