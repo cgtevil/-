@@ -614,7 +614,8 @@ export default {
       const reviewMatch = path.match(/^\/api\/donations\/([^/]+)\/(approve|reject)$/);
       if (reviewMatch && method === "POST") {
         if (!await isAuthorizedStreamer(request, env)) return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
-        const targetStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
+        const body = await request.json().catch(() => ({}));
+        const targetStreamer = String(body.streamer_username || body.streamer || url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
         const uidOrId = decodeURIComponent(reviewMatch[1]);
         const action = reviewMatch[2] === "reject" ? "rejected" : "approved";
         const existingRow = await getDonationByUidOrId(env.DB, targetStreamer, uidOrId);
@@ -625,11 +626,15 @@ export default {
           env.DB,
           targetStreamer,
           existingRow.amount,
-          { tier_key: existingRow.tier_key, youtube_video_id: existingRow.youtube_video_id },
+          {
+            tier_key: body.tier_key || body.tierKey || existingRow.tier_key,
+            alert_video: body.alert_video ?? body.video_url ?? body.videoUrl,
+            youtube_video_id: body.youtube_video_id ?? body.youtubeVideoId
+          },
           settings.default_video_url
         );
-        const nextYtId = resolvedMedia.youtube_video_id || extractYouTubeId(existingRow.youtube_video_id);
-        const nextVideoUrl = nextYtId ? "" : sanitizeVideoUrl(resolvedMedia.video_url || existingRow.video_url, settings.default_video_url);
+        const nextYtId = resolvedMedia.youtube_video_id || "";
+        const nextVideoUrl = nextYtId ? "" : sanitizeVideoUrl(resolvedMedia.video_url, settings.default_video_url);
         const reviewedAt = new Date().toISOString();
 
         await env.DB.prepare(`
@@ -641,7 +646,7 @@ export default {
               youtube_video_id = ?,
               reviewed_at = ?
           WHERE id = ?
-        `).bind(action, resolvedMedia.tier_key || existingRow.tier_key || "", nextVideoUrl, nextYtId, reviewedAt, existingRow.id).run();
+        `).bind(action, resolvedMedia.tier_key || "", nextVideoUrl, nextYtId, reviewedAt, existingRow.id).run();
 
         const updated = await getDonationByUidOrId(env.DB, targetStreamer, existingRow.alert_uid);
         return jsonResponse({ ok: true, item: updated ? mapDonationRow(updated, targetStreamer, settings) : null });
