@@ -17,6 +17,12 @@ var CORS_HEADERS = {
   "Cache-Control": "no-store"
 };
 
+function normalizeNetwork(raw) {
+  const s = String(raw || "").toLowerCase().trim();
+  return s === "almadar" || s === "madar" ? "almadar" : "libyana";
+}
+__name(normalizeNetwork, "normalizeNetwork");
+
 function isLegacyVideoUrl(raw) {
   const s = String(raw || "").trim();
   if (!s) return false;
@@ -474,7 +480,7 @@ function mapDonationRow(row, fallbackUser = DEFAULT_USER, widgetSettings = null)
     sender_last_digits: row.sender_last_digits || "",
     copied_code: Number(row.copied_code) || 0,
     elapsed_seconds: Number(row.elapsed_seconds) || 0,
-    network: row.network === "almadar" ? "almadar" : "libyana",
+    network: normalizeNetwork(row.network),
     tier_key: row.tier_key || "",
     video_url: videoUrl,
     alert_video: videoUrl,
@@ -551,6 +557,122 @@ var worker_default = {
       if (!env.DB) return jsonResponse({ ok: false, error: "قاعدة البيانات D1 غير مرتبطة" }, 500);
       await ensureSchema(env.DB);
 
+      // Public Top Supporters for ?top=true widget
+      if (path === "/api/public/top-supporters" && method === "GET") {
+        const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
+        const rows = await env.DB.prepare(`
+          SELECT * FROM donations
+          WHERE streamer_username = ? AND review_status = 'approved'
+          ORDER BY id DESC LIMIT 200
+        `).bind(requestedStreamer).all();
+        const items = (rows.results || []).map((r) => ({
+          donor_name: r.donor_name,
+          amount: Number(r.amount) || 0,
+          review_status: r.review_status,
+          created_at: r.created_at
+        }));
+        return jsonResponse({ ok: true, items });
+      }
+
+      // Donations list (authenticated streamer)
+      if (path === "/api/donations" && method === "GET") {
+        if (!(await isAuthorizedStreamer(request, env))) return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
+        const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
+        const settings = await getWidgetSettingsForStreamer(env.DB, requestedStreamer);
+        const rows = await env.DB.prepare(`
+          SELECT * FROM donations
+          WHERE streamer_username = ?
+          ORDER BY id DESC LIMIT 200
+        `).bind(requestedStreamer).all();
+        const items = (rows.results || []).map((r) => mapDonationRow(r, requestedStreamer, settings));
+        return jsonResponse({ ok: true, items });
+      }
+
+      // Create donation request (public donor)
+      if (path === "/api/donations" && method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const targetStreamer = String(body.streamer_username || body.streamer || expectedUser).trim() || expectedUser;
+        const donorName = String(body.donor_name || "").trim().slice(0, 40);
+        const amount = Math.round(Number(body.amount) || 0);
+        if (!donorName || amount <= 0) return jsonResponse({ ok: false, error: "بيانات الدعم غير مكتملة" }, 400);
+
+        const settings = await getWidgetSettingsForStreamer(env.DB, targetStreamer);
+        const alertUid = String(body.alert_uid || body.id || `alert_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).trim().slice(0, 100);
+        const network = normalizeNetwork(body.network);
+        const message = String(body.message || "").trim().slice(0, 160);
+        const trackingCode = String(body.tracking_code || "").trim().slice(0, 24);
+        const senderLastDigits = String(body.sender_last_digits || "").replace(/\D/g, "").slice(0, 4);
+        const copiedCode = body.copied_code ? 1 : 0;
+        const deviceId = String(body.device_id || "").trim().slice(0, 80);
+        const resolvedMedia = await resolveTierMediaForAmount(env.DB, targetStreamer, amount, body, settings.default_video_url);
+        const ytId = String(resolvedMedia.youtube_video_id || "").trim().slice(0, 30);
+        const videoUrl = ytId ? "" : sanitizeVideoUrl(resolvedMedia.video_url, settings.default_video_url);
+        const createdAt = new Date().toISOString();
+
+        await env.DB.prepare(`
+          INSERT OR IGNORE INTO donations (
+            alert_uid, streamer_username, device_id, donor_name, amount, message,
+            tracking_code, sender_last_digits, copied_code, elapsed_seconds,
+            network, tier_key, video_url, youtube_video_id, review_status, alert_notified, is_test, created_at, reviewed_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 'pending', 0, 0, ?, '')
+        `).bind(
+          alertUid, targetStreamer, deviceId, donorName, amount, message,
+          trackingCode, senderLastDigits, copiedCode, network,
+          resolvedMedia.tier_key || String(body.tier_key || ""), videoUrl, ytId, createdAt
+        ).run();
+
+        const created = await getDonationByUidOrId(env.DB, targetStreamer, alertUid);
+        return jsonResponse({ ok: true, item: created ? mapDonationRow(created, targetStreamer, settings) : null }, 201);
+      }
+
+      // Approve / Reject donation
+      const reviewMatch = path.match(/^\/api\/donations\/([^/]+)\/(approve|reject)$/);
+      if (reviewMatch && method === "POST") {
+        if (!(await isAuthorizedStreamer(request, env))) return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
+        const uidOrId = decodeURIComponent(reviewMatch[1]);
+        const action = reviewMatch[2] === "reject" ? "rejected" : "approved";
+        const nowIso = new Date().toISOString();
+        const existing = await getDonationByUidOrId(env.DB, expectedUser, uidOrId);
+        if (!existing) return jsonResponse({ ok: false, error: "الطلب غير موجود" }, 404);
+
+        await env.DB.prepare(`
+          UPDATE donations
+          SET review_status = ?, reviewed_at = ?, alert_notified = CASE WHEN ? = 'approved' THEN 0 ELSE alert_notified END
+          WHERE id = ?
+        `).bind(action, nowIso, action, existing.id).run();
+
+        const updated = await getDonationByUidOrId(env.DB, expectedUser, existing.alert_uid);
+        const settings = await getWidgetSettingsForStreamer(env.DB, expectedUser);
+        return jsonResponse({ ok: true, item: updated ? mapDonationRow(updated, expectedUser, settings) : null });
+      }
+
+      // Delete single donation
+      const donationDelMatch = path.match(/^\/api\/donations\/([^/]+)$/);
+      if (donationDelMatch && method === "DELETE") {
+        if (!(await isAuthorizedStreamer(request, env))) return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
+        const uidOrId = decodeURIComponent(donationDelMatch[1]);
+        await env.DB.prepare(`
+          DELETE FROM donations
+          WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)
+        `).bind(expectedUser, uidOrId, uidOrId).run();
+        return jsonResponse({ ok: true, deleted: uidOrId });
+      }
+
+      // Clear multiple donations
+      if (path === "/api/donations/clear" && method === "POST") {
+        if (!(await isAuthorizedStreamer(request, env))) return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
+        const body = await request.json().catch(() => ({}));
+        const uids = parseIdList(body.alert_uids || body.ids || []);
+        for (const uid of uids) {
+          await env.DB.prepare(`
+            DELETE FROM donations
+            WHERE streamer_username = ? AND (alert_uid = ? OR CAST(id AS TEXT) = ?)
+          `).bind(expectedUser, uid, uid).run();
+        }
+        return jsonResponse({ ok: true, cleared: uids });
+      }
+
+      // Tiers
       if (path === "/api/tiers" && method === "GET") {
         const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
         const settings = await getWidgetSettingsForStreamer(env.DB, requestedStreamer);
@@ -587,17 +709,9 @@ var worker_default = {
               INSERT INTO tiers (tier_key, streamer_username, name, min_amount, max_amount, enabled, video_url, youtube_video_id, sort_order, created_at, updated_at)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `).bind(
-              tierKey,
-              targetStreamer,
-              name,
-              minAmount,
-              maxAmount,
-              enabled,
+              tierKey, targetStreamer, name, minAmount, maxAmount, enabled,
               media.youtube_video_id ? "" : (media.video_url || nextDefaultVideo),
-              media.youtube_video_id,
-              sortOrder,
-              nowIso,
-              nowIso
+              media.youtube_video_id, sortOrder, nowIso, nowIso
             ).run();
           }
           const items = await getTiersForStreamer(env.DB, targetStreamer, nextDefaultVideo);
@@ -617,6 +731,7 @@ var worker_default = {
         return jsonResponse({ ok: true, deleted: targetId, items, tiers: items });
       }
 
+      // Audio settings
       if (path === "/api/widget/audio" && method === "GET") {
         const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
         const settings = await getWidgetSettingsForStreamer(env.DB, requestedStreamer);
@@ -632,6 +747,7 @@ var worker_default = {
         return jsonResponse({ ok: true, streamer_username: targetStreamer, ...formatAudioPayload(saved, saved.default_video_url) });
       }
 
+      // Test alert
       if (path === "/api/alerts/test" && method === "POST") {
         if (!(await isAuthorizedStreamer(request, env))) return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         const body = await request.json().catch(() => ({}));
@@ -649,7 +765,7 @@ var worker_default = {
         const donorName = String(body.donor_name || "داعم تجريبي").trim().slice(0, 40) || "داعم تجريبي";
         const amount = Number.isFinite(Number(body.amount)) && Number(body.amount) > 0 ? Math.min(999999, Math.round(Number(body.amount))) : 25;
         const message = String(body.message || "اختبار تنبيه بمقطع جديد!").trim().slice(0, 140);
-        const network = body.network === "almadar" ? "almadar" : "libyana";
+        const network = normalizeNetwork(body.network);
         const alertUid = String(body.alert_uid || body.id || `test_alert_${Date.now()}`).trim().slice(0, 100);
         const resolvedMedia = await resolveTierMediaForAmount(env.DB, targetStreamer, amount, body, settings.default_video_url);
         const youtubeVideoId = String(resolvedMedia.youtube_video_id || "").trim().slice(0, 30);
@@ -674,6 +790,7 @@ var worker_default = {
         return jsonResponse({ ok: true, resolved_from: resolvedMedia.resolved_from, item: mapped, ...formatAudioPayload(settings, settings.default_video_url) }, 201);
       }
 
+      // Pending dispatch for widget
       if (path === "/api/alerts/pending-dispatch" && method === "GET") {
         const requestedStreamer = String(url.searchParams.get("streamer") || expectedUser).trim() || expectedUser;
         const settings = await getWidgetSettingsForStreamer(env.DB, requestedStreamer);
@@ -686,8 +803,8 @@ var worker_default = {
         return jsonResponse({ ok: true, items, alert: items[0] || null, ...formatAudioPayload(settings, settings.default_video_url) });
       }
 
+      // Ack from widget (no auth required so OBS browser source can acknowledge)
       if (path === "/api/alerts/ack" && method === "POST") {
-        if (!(await isAuthorizedStreamer(request, env))) return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
         const body = await request.json().catch(() => ({}));
         const targetStreamer = String(body.streamer_username || body.streamer || expectedUser).trim() || expectedUser;
         const ids = parseIdList(body.ids || body.alert_uids || (body.alert_uid ? [body.alert_uid] : []));
