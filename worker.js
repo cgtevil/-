@@ -1,4 +1,4 @@
-// worker.js (ES Module)
+// worker.js (ES Module - cgtevil-donations-api)
 const DEFAULT_USER = "cgt_evil";
 const DEFAULT_PASS = "cgt_evil01";
 const DEFAULT_SECRET = "cgtevil-worker-secret-2026";
@@ -6,6 +6,7 @@ const GITHUB_RAW_BASE = "https://raw.githubusercontent.com/cgtevil/-/main/";
 const NEW_DEFAULT_VIDEO_URL = `${GITHUB_RAW_BASE}new_video.mp4`;
 const LEGACY_OLD_VIDEO_URL = `${GITHUB_RAW_BASE}video.mp4`;
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
+
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
@@ -786,48 +787,3 @@ export default {
     }
   }
 };
-```[cite: 6]
-
----
-
-### 2. التعديلات الدقيقة المطلوبة في `index_3.html`
-
-* **استبدل دالة `saveAndExecuteActiveLayer` بهذا الإصدار** لضمان حفظ `default_video_url` في D1 عبر `/api/widget/audio` أولاً ثم تفريغ الكاش قبل المعاينة:
-  ```javascript
-  async function saveAndExecuteActiveLayer() {
-      if (!isStreamerAuthenticated()) { openLoginModal(); return; }
-      const vidInput = document.getElementById("selected-layer-video-url");
-      const chosenUrl = resolveNewVideoUrl(vidInput?.value || activeLocalVideoUrl || NEW_VIDEO_URL);
-      activeLocalVideoUrl = chosenUrl;
-      safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, chosenUrl);
-
-      const ok = saveActiveTargetMedia(true);
-      if (!ok) return;
-
-      if (selectedLayerId === "default" && isApiConfigured()) {
-          await fetch(`${API_BASE_URL}/api/widget/audio`, {
-              method: "POST",
-              headers: streamerApiHeaders(),
-              body: JSON.stringify({
-                  streamer_username: CORRECT_STREAMER_USER,
-                  muted: Boolean(isWidgetMuted),
-                  volume: Math.round(Math.max(0, Math.min(1, widgetVolumeLevel)) * 100),
-                  default_video_url: chosenUrl
-              })
-          }).catch(() => {});
-      }
-
-      await syncLayersToServer(supportLayers);
-
-      const videoEl = document.getElementById("alert-local-video");
-      if (videoEl) { videoEl.removeAttribute("data-src"); videoEl.removeAttribute("src"); }
-
-      await previewActiveEditorTarget();
-      showToast("⚡ تم حفظ المقطع وتنفيذه على الطبقة فوراً");
-  }
-  ```[cite: 7]
-* **في `previewActiveEditorTarget` عند `selectedLayerId === "default"`:** أضف `force_default_video: true` و`default_video_url: resolveNewVideoUrl(activeLocalVideoUrl)` داخل `payload` حتى لا يطابق `/api/alerts/test` طبقة قديمة بالخطأ[cite: 6, 7].
-
-### خطوات التحقق السريعة
-1. ارفع `worker.js` أعلاه إلى `main` وانتظر نجاح Workers Builds (`cgtevil-donations-api`)[cite: 6, 8].
-2. حدّث `index_3.html` على GitHub Pages ثم اضغط **حفظ وتنفيذ فوراً** على التنبيه الافتراضي[cite: 7, 9].
