@@ -52,11 +52,17 @@ function extractYouTubeId(rawValue) {
 
 function extractDefaultVideoCandidate(obj = {}) {
   if (!obj || typeof obj !== "object") return "";
+  const nestedAudio = obj.audio && typeof obj.audio === "object" ? obj.audio : null;
+  const nestedAudioSettings = obj.audio_settings && typeof obj.audio_settings === "object" ? obj.audio_settings : null;
   return (
     obj.default_video_url ??
     obj.defaultVideoUrl ??
     obj.default_alert_video ??
     obj.defaultAlertVideo ??
+    nestedAudio?.default_video_url ??
+    nestedAudio?.defaultVideoUrl ??
+    nestedAudioSettings?.default_video_url ??
+    nestedAudioSettings?.defaultVideoUrl ??
     ""
   );
 }
@@ -320,8 +326,10 @@ async function getWidgetSettingsForStreamer(db, streamerUsername) {
 async function saveWidgetSettingsForStreamer(db, streamerUsername, payloadObj = {}, currentSettings = null) {
   const current = currentSettings || (await getWidgetSettingsForStreamer(db, streamerUsername));
   const normalized = normalizeAudioSettings(payloadObj);
-  const rawVideo = extractDefaultVideoCandidate(payloadObj) || current.default_video_url;
-  const defaultVideoUrl = sanitizeVideoUrl(rawVideo, current.default_video_url || NEW_DEFAULT_VIDEO_URL);
+  const rawCandidate = String(extractDefaultVideoCandidate(payloadObj) || "").trim();
+  const defaultVideoUrl = rawCandidate
+    ? sanitizeVideoUrl(rawCandidate, NEW_DEFAULT_VIDEO_URL)
+    : sanitizeVideoUrl(current.default_video_url, NEW_DEFAULT_VIDEO_URL);
   const nowIso = new Date().toISOString();
   await db.prepare(`
     INSERT INTO widget_audio_settings (streamer_username, muted, volume, default_video_url, updated_at)
@@ -693,7 +701,7 @@ export default {
         await env.DB.prepare("DELETE FROM tiers WHERE streamer_username = ? AND (CAST(id AS TEXT) = ? OR tier_key = ?)").bind(targetStreamer, targetId, targetId).run();
         const settings = await getWidgetSettingsForStreamer(env.DB, targetStreamer);
         const items = await getTiersForStreamer(env.DB, targetStreamer, settings.default_video_url);
-        return jsonResponse({ ok: true, deleted: targetId, items, tiers: items });
+        return jsonResponse({ ok: true, deleted: targetId, items, tiers: items, default_video_url: settings.default_video_url });
       }
 
       if (path === "/api/widget/audio" && method === "GET") {
