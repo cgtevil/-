@@ -1012,7 +1012,7 @@
             }
         }
 
-        function saveActiveTargetMedia(silent = false) {
+        async function saveActiveTargetMedia(silent = false) {
             if (!isStreamerAuthenticated()) { openLoginModal(); return false; }
             const vidInput = document.getElementById("selected-layer-video-url");
             const nextVid = resolveNewVideoUrl(vidInput?.value || activeLocalVideoUrl || NEW_VIDEO_URL);
@@ -1023,7 +1023,12 @@
                 safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
                 preloadLocalVideo(activeLocalVideoUrl);
                 renderSupportLayersUI();
-                syncLayersToServer(supportLayers);
+
+                const [audioOk, tiersOk] = await Promise.all([
+                    syncWidgetAudioSettingsToServer(activeLocalVideoUrl),
+                    syncLayersToServer(supportLayers)
+                ]);
+
                 try {
                     broadcastChannel?.postMessage({
                         type: "SUPPORT_LAYERS_UPDATED",
@@ -1034,8 +1039,13 @@
                         }
                     });
                 } catch (e) {}
-                if (!silent) showToast("✅ تم حفظ ومزامنة فيديو التنبيه الافتراضي مع الخادم");
-                return true;
+
+                if (!silent) {
+                    showToast(audioOk && tiersOk
+                        ? "✅ تم حفظ ومزامنة فيديو التنبيه الافتراضي مع الخادم"
+                        : "⚠️ تم الحفظ محلياً؛ تحقق من اتصال الخادم");
+                }
+                return audioOk || tiersOk;
             } else {
                 const idx = supportLayers.findIndex((l) => l.id === selectedLayerId);
                 if (idx === -1) return false;
@@ -1068,9 +1078,8 @@
 
         async function saveAndExecuteActiveLayer() {
             if (!isStreamerAuthenticated()) { openLoginModal(); return; }
-            const ok = saveActiveTargetMedia(true);
+            const ok = await saveActiveTargetMedia(true);
             if (!ok) return;
-            await syncLayersToServer(supportLayers);
             await previewActiveEditorTarget();
             showToast("⚡ تم حفظ المقطع وتنفيذه على الطبقة فوراً");
         }
@@ -1233,10 +1242,10 @@
 
         async function saveAndPublishStudioChanges() {
             if (!isStreamerAuthenticated()) { openLoginModal(); return; }
-            saveActiveTargetMedia(true);
+            await saveActiveTargetMedia(true);
             if (selectedLayerId === "default") saveSupportLayers(true, false);
             await syncLayersToServer(supportLayers);
-            await syncWidgetAudioSettingsToServer();
+            await syncWidgetAudioSettingsToServer(activeLocalVideoUrl);
             await fetchDonationsFromDb(true);
             showToast("⬆️ تم حفظ ونشر التغييرات على البث");
         }
@@ -1337,8 +1346,11 @@
             updateWidgetAudioControlUI();
         }
 
-        async function syncWidgetAudioSettingsToServer() {
+        async function syncWidgetAudioSettingsToServer(overrideDefaultVideoUrl = null) {
             if (!isApiConfigured()) return false;
+            const targetVideoUrl = resolveNewVideoUrl(
+                overrideDefaultVideoUrl !== null ? overrideDefaultVideoUrl : activeLocalVideoUrl
+            );
             try {
                 const res = await fetch(`${API_BASE_URL}/api/widget/audio`, {
                     method: "POST",
@@ -1346,13 +1358,18 @@
                     body: JSON.stringify({
                         streamer_username: CORRECT_STREAMER_USER,
                         muted: Boolean(isWidgetMuted),
-                        volume: Math.round(Math.max(0, Math.min(1, widgetVolumeLevel)) * 100)
+                        volume: Math.round(Math.max(0, Math.min(1, widgetVolumeLevel)) * 100),
+                        default_video_url: targetVideoUrl
                     })
                 });
                 if (!res.ok) return false;
                 const data = await res.json().catch(() => ({}));
                 const serverAudio = normalizeAudioPayload(data.audio || data.audio_settings || data);
                 if (serverAudio) applyNormalizedAudioState(serverAudio, true);
+                if (data.default_video_url) {
+                    activeLocalVideoUrl = resolveNewVideoUrl(data.default_video_url);
+                    safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                }
                 return true;
             } catch (e) { return false; }
         }
@@ -1365,6 +1382,12 @@
                 const data = await res.json().catch(() => ({}));
                 const normalized = normalizeAudioPayload(data.audio || data.audio_settings || data);
                 if (normalized) applyNormalizedAudioState(normalized, true);
+                if (data.default_video_url) {
+                    activeLocalVideoUrl = resolveNewVideoUrl(data.default_video_url);
+                    safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                    renderSupportLayersUI();
+                    syncActiveTargetMediaInputs();
+                }
                 return normalized;
             } catch (e) { return null; }
         }
@@ -2517,3 +2540,4 @@
     </script>
 </body>
 </html>
+```[cite: 11]
