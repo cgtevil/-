@@ -537,7 +537,7 @@
         const WINDOW_NAME_PREFIX = "CGTEVIL_LIVE_ALERT::";
 
         const DEFAULT_SUPPORT_LAYERS = [
-            { id: "layer_1", name: "طبقة 1", minAmount: 3, maxAmount: 50, enabled: true, videoUrl: NEW_VIDEO_URL, youtubeVideoId: "" }
+            { id: "layer_1", tier_key: "layer_1", name: "طبقة 1", minAmount: 3, maxAmount: 50, enabled: true, videoUrl: NEW_VIDEO_URL, youtubeVideoId: "" }
         ];
 
         const NETWORK_SUPPORT_LIMITS = {
@@ -662,7 +662,7 @@
 
         function normalizeGithubVideoUrl(rawUrl) {
             const clean = String(rawUrl || "").trim();
-            if (!clean) return NEW_VIDEO_URL;
+            if (!clean) return "";
             if (clean === LEGACY_OLD_VIDEO_URL) return NEW_VIDEO_URL;
             try {
                 const parsed = new URL(clean);
@@ -682,7 +682,15 @@
         }
 
         function resolveNewVideoUrl(rawUrl) {
-            return normalizeGithubVideoUrl(rawUrl);
+            const normalized = normalizeGithubVideoUrl(rawUrl);
+            return normalized || NEW_VIDEO_URL;
+        }
+
+        function withCacheBust(url) {
+            const clean = resolveNewVideoUrl(url);
+            if (!clean) return "";
+            const sep = clean.includes("?") ? "&" : "?";
+            return `${clean}${sep}_v=${Date.now()}`;
         }
 
         function formatLayerAmountRange(layer) {
@@ -756,7 +764,7 @@
                     const rawMax = Number(item.maxAmount ?? item.max_amount);
                     const maxAmt = Number.isFinite(rawMax) && rawMax > 0 ? Math.max(minAmt, Math.round(rawMax)) : null;
                     const name = String(item.name || `طبقة ${idx + 1}`).trim().slice(0, 30) || `طبقة ${idx + 1}`;
-                    const videoUrl = resolveNewVideoUrl(item.videoUrl ?? item.video_url ?? NEW_VIDEO_URL);
+                    const videoUrl = resolveNewVideoUrl(item.videoUrl ?? item.video_url ?? activeLocalVideoUrl ?? NEW_VIDEO_URL);
                     const ytId = extractYoutubeVideoId(item.youtubeVideoId ?? item.youtube_video_id ?? "");
                     const enabled = item.enabled === false || Number(item.enabled) === 0 ? false : true;
                     return {
@@ -792,6 +800,10 @@
                 const res = await fetch(`${API_BASE_URL}/api/tiers?streamer=${encodeURIComponent(CORRECT_STREAMER_USER)}&_t=${Date.now()}`, { cache: "no-store" });
                 if (!res.ok) return null;
                 const data = await res.json().catch(() => ({}));
+                if (data.default_video_url) {
+                    activeLocalVideoUrl = resolveNewVideoUrl(data.default_video_url);
+                    safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                }
                 const rawTiers = Array.isArray(data.tiers) ? data.tiers : (Array.isArray(data.items) ? data.items : null);
                 if (rawTiers) {
                     const filteredTiers = filterOutDeletedTiers(rawTiers);
@@ -830,6 +842,7 @@
                     headers: streamerApiHeaders(),
                     body: JSON.stringify({
                         streamer_username: CORRECT_STREAMER_USER,
+                        default_video_url: resolveNewVideoUrl(activeLocalVideoUrl),
                         tiers: cleanLayers.map((l, idx) => ({
                             tier_key: l.tier_key || l.id,
                             name: l.name,
@@ -856,12 +869,21 @@
             syncActiveTargetMediaInputs();
             if (syncServer) syncLayersToServer(supportLayers);
             if (broadcast && broadcastChannel) {
-                try { broadcastChannel.postMessage({ type: "SUPPORT_LAYERS_UPDATED", payload: { layers: supportLayers, deletedKeys: Array.from(permanentlyDeletedTierKeySet) } }); } catch (e) {}
+                try {
+                    broadcastChannel.postMessage({
+                        type: "SUPPORT_LAYERS_UPDATED",
+                        payload: {
+                            layers: supportLayers,
+                            defaultVideoUrl: resolveNewVideoUrl(activeLocalVideoUrl),
+                            deletedKeys: Array.from(permanentlyDeletedTierKeySet)
+                        }
+                    });
+                } catch (e) {}
             }
         }
 
         function exportSupportLayersJson() {
-            const payload = JSON.stringify({ version: 2, exported_at: new Date().toISOString(), layers: supportLayers }, null, 2);
+            const payload = JSON.stringify({ version: 2, exported_at: new Date().toISOString(), default_video_url: activeLocalVideoUrl, layers: supportLayers }, null, 2);
             const blob = new Blob([payload], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
@@ -881,6 +903,10 @@
                     const parsed = JSON.parse(String(reader.result || "{}"));
                     const list = Array.isArray(parsed) ? parsed : parsed.layers;
                     if (!Array.isArray(list)) throw new Error("تنسيق غير صالح");
+                    if (parsed.default_video_url) {
+                        activeLocalVideoUrl = resolveNewVideoUrl(parsed.default_video_url);
+                        safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                    }
                     unmarkTierKeysIfRestored(list);
                     supportLayers = sanitizeLayersList(list);
                     selectedLayerId = "default";
@@ -997,6 +1023,7 @@
                 safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
                 preloadLocalVideo(activeLocalVideoUrl);
                 renderSupportLayersUI();
+                syncLayersToServer(supportLayers);
                 try {
                     broadcastChannel?.postMessage({
                         type: "SUPPORT_LAYERS_UPDATED",
@@ -1007,7 +1034,7 @@
                         }
                     });
                 } catch (e) {}
-                if (!silent) showToast("✅ تم حفظ فيديو التنبيه الافتراضي");
+                if (!silent) showToast("✅ تم حفظ ومزامنة فيديو التنبيه الافتراضي مع الخادم");
                 return true;
             } else {
                 const idx = supportLayers.findIndex((l) => l.id === selectedLayerId);
@@ -1102,6 +1129,7 @@
                         type: "SUPPORT_LAYERS_UPDATED",
                         payload: {
                             layers: supportLayers,
+                            defaultVideoUrl: activeLocalVideoUrl,
                             deletedKeys: Array.from(permanentlyDeletedTierKeySet)
                         }
                     });
@@ -1719,8 +1747,15 @@
             const videoEl = document.getElementById("alert-local-video");
             if (!videoEl || !cleanUrl) return;
             videoEl.loop = false;
-            if (videoEl.getAttribute("data-src") !== cleanUrl) { videoEl.setAttribute("data-src", cleanUrl); videoEl.src = cleanUrl; videoEl.load(); }
-            else if (videoEl.readyState === 0) videoEl.load();
+            if (videoEl.getAttribute("data-src") !== cleanUrl) {
+                videoEl.pause();
+                videoEl.removeAttribute("src");
+                videoEl.setAttribute("data-src", cleanUrl);
+                videoEl.src = withCacheBust(cleanUrl);
+                videoEl.load();
+            } else if (videoEl.readyState === 0) {
+                videoEl.load();
+            }
         }
         function loadSavedYoutubeSettings() {
             const rawSaved = safeStorageGet(YOUTUBE_VIDEO_STORAGE_KEY);
@@ -2275,10 +2310,12 @@
         }
         async function playLocalVideoFull(videoEl, videoUrl) {
             const cleanUrl = resolveNewVideoUrl(videoUrl);
+            const bustedUrl = withCacheBust(cleanUrl);
             videoEl.loop = false;
             videoEl.pause();
+            videoEl.removeAttribute("src");
             videoEl.setAttribute("data-src", cleanUrl);
-            videoEl.src = cleanUrl;
+            videoEl.src = bustedUrl;
             videoEl.load();
             videoEl.currentTime = 0;
             videoEl.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
@@ -2342,7 +2379,7 @@
 
                     const tierKey = String(alert.tier_key || "").trim();
                     const matchedByKey = tierKey
-                        ? filterOutDeletedTiers(supportLayers).find((l) => l && l.enabled !== false && (l.id === tierKey || l.tier_key === tierKey))
+                        ? filterOutDeletedTiers(supportLayers).find((l) => l && l.enabled !== false && getLayerIdentifiers(l).includes(tierKey))
                         : null;
 
                     const matched = matchedByKey
@@ -2399,7 +2436,7 @@
             } catch (e) {}
             if (isWidgetMode()) {
                 loadSeenWidgetAlerts(); purgeAllStoredWidgetAlerts(); preloadLocalVideo(activeLocalVideoUrl);
-                fetchTiersFromServer(); fetchWidgetAudioSettingsFromServer().finally(pollApprovedLiveAlertsForWidget);
+                Promise.all([fetchTiersFromServer(), fetchWidgetAudioSettingsFromServer()]).finally(pollApprovedLiveAlertsForWidget);
                 clearInterval(window.__widgetApprovalPollInterval); window.__widgetApprovalPollInterval = setInterval(pollApprovedLiveAlertsForWidget, 2500);
                 clearInterval(window.__widgetTiersSyncInterval); window.__widgetTiersSyncInterval = setInterval(fetchTiersFromServer, 15000);
             }
@@ -2444,7 +2481,8 @@
                 loadWidgetAudioSettings(); loadSeenWidgetAlerts(); sessionStorage.removeItem(WIDGET_CURSOR_STORAGE_KEY); purgeAllStoredWidgetAlerts();
                 document.body.classList.add("widget-mode"); document.getElementById("main-app-view").classList.add("hidden");
                 document.getElementById("top-widget-view").classList.add("hidden"); document.getElementById("widget-view").classList.remove("hidden");
-                preloadLocalVideo(activeLocalVideoUrl); fetchTiersFromServer(); fetchWidgetAudioSettingsFromServer().finally(pollApprovedLiveAlertsForWidget);
+                preloadLocalVideo(activeLocalVideoUrl);
+                Promise.all([fetchTiersFromServer(), fetchWidgetAudioSettingsFromServer()]).finally(pollApprovedLiveAlertsForWidget);
             } else {
                 loadWidgetAudioSettings(); fetchTiersFromServer(); fetchWidgetAudioSettingsFromServer();
                 updateAuthUI(); updateNetworkAmountUI(); updateTransferCooldownUI();
@@ -2472,7 +2510,8 @@
                 document.body.classList.remove("top-widget-mode"); document.body.classList.add("widget-mode");
                 document.getElementById("main-app-view").classList.add("hidden"); document.getElementById("top-widget-view").classList.add("hidden");
                 document.getElementById("widget-view").classList.remove("hidden");
-                preloadLocalVideo(activeLocalVideoUrl); fetchTiersFromServer(); fetchWidgetAudioSettingsFromServer().finally(pollApprovedLiveAlertsForWidget);
+                preloadLocalVideo(activeLocalVideoUrl);
+                Promise.all([fetchTiersFromServer(), fetchWidgetAudioSettingsFromServer()]).finally(pollApprovedLiveAlertsForWidget);
             }
         });
     </script>
