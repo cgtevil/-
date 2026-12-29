@@ -686,13 +686,6 @@
             return normalized || NEW_VIDEO_URL;
         }
 
-        function withCacheBust(url) {
-            const clean = resolveNewVideoUrl(url);
-            if (!clean) return "";
-            const sep = clean.includes("?") ? "&" : "?";
-            return `${clean}${sep}_v=${Date.now()}`;
-        }
-
         function formatLayerAmountRange(layer) {
             const minAmt = Math.max(1, Math.round(Number(layer?.minAmount ?? layer?.min_amount ?? 1) || 1));
             const rawMax = Number(layer?.maxAmount ?? layer?.max_amount);
@@ -807,23 +800,6 @@
                 const rawTiers = Array.isArray(data.tiers) ? data.tiers : (Array.isArray(data.items) ? data.items : null);
                 if (rawTiers) {
                     const filteredTiers = filterOutDeletedTiers(rawTiers);
-                    const removedFromServer = rawTiers.filter((t) => {
-                        const keys = getLayerIdentifiers(t);
-                        return keys.some((k) => permanentlyDeletedTierKeySet.has(k));
-                    });
-                    if (removedFromServer.length > 0 && isStreamerAuthenticated()) {
-                        for (const t of removedFromServer) {
-                            const keys = getLayerIdentifiers(t);
-                            for (const k of keys) {
-                                try {
-                                    await fetch(`${API_BASE_URL}/api/tiers/${encodeURIComponent(k)}`, {
-                                        method: "DELETE",
-                                        headers: streamerApiHeaders()
-                                    });
-                                } catch (e) {}
-                            }
-                        }
-                    }
                     supportLayers = sanitizeLayersList(filteredTiers);
                     safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
                     renderSupportLayersUI();
@@ -1772,9 +1748,8 @@
             videoEl.loop = false;
             if (videoEl.getAttribute("data-src") !== cleanUrl) {
                 videoEl.pause();
-                videoEl.removeAttribute("src");
                 videoEl.setAttribute("data-src", cleanUrl);
-                videoEl.src = withCacheBust(cleanUrl);
+                videoEl.src = cleanUrl;
                 videoEl.load();
             } else if (videoEl.readyState === 0) {
                 videoEl.load();
@@ -2279,6 +2254,8 @@
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.ok) { showToast(`⚠️ تعذر حفظ الطلب: ${data.error || res.status}`); return; }
             saveLocalDonation(record);
+            const merged = filterOutDeletedItems([record, ...cachedDonations.filter((x) => (x.alert_uid || x.id) !== alertUid)]);
+            syncDonationsState(merged);
             closeTransferModal(); startTransferCooldown();
             showToast(`⏳ تم إرسال طلبك (${trackingCode}) إلى D1`);
         }
@@ -2333,13 +2310,13 @@
         }
         async function playLocalVideoFull(videoEl, videoUrl) {
             const cleanUrl = resolveNewVideoUrl(videoUrl);
-            const bustedUrl = withCacheBust(cleanUrl);
             videoEl.loop = false;
             videoEl.pause();
-            videoEl.removeAttribute("src");
-            videoEl.setAttribute("data-src", cleanUrl);
-            videoEl.src = bustedUrl;
-            videoEl.load();
+            if (videoEl.getAttribute("data-src") !== cleanUrl || !videoEl.src) {
+                videoEl.setAttribute("data-src", cleanUrl);
+                videoEl.src = cleanUrl;
+                videoEl.load();
+            }
             videoEl.currentTime = 0;
             videoEl.volume = Math.max(0, Math.min(1, widgetVolumeLevel));
             videoEl.muted = Boolean(isWidgetMuted);
@@ -2350,8 +2327,17 @@
                 videoEl.onended = () => finish(true);
                 videoEl.onerror = () => finish(false);
                 videoEl.play().catch(async () => {
-                    videoEl.muted = true;
-                    try { await videoEl.play(); } catch (e) { finish(false); }
+                    if (!isWidgetMuted) {
+                        videoEl.muted = true;
+                        try {
+                            await videoEl.play();
+                            setTimeout(() => {
+                                if (!isWidgetMuted) videoEl.muted = false;
+                            }, 300);
+                        } catch (e) { finish(false); }
+                    } else {
+                        finish(false);
+                    }
                 });
             });
         }
@@ -2389,12 +2375,15 @@
         async function pollApprovedLiveAlertsForWidget() {
             if (!isWidgetMode() || !isApiConfigured()) return;
             try {
-                const res = await fetch(`${API_BASE_URL}/api/alerts/pending-dispatch?_t=${Date.now()}`, { cache: "no-store" });
+                const url = `${API_BASE_URL}/api/alerts/pending-dispatch?streamer=${encodeURIComponent(CORRECT_STREAMER_USER)}&_t=${Date.now()}`;
+                const res = await fetch(url, { cache: "no-store" });
                 if (!res.ok) return;
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
+                if (data && data.ok === false) return;
                 const serverAudio = normalizeAudioPayload(data.audio || data.audio_settings);
                 if (serverAudio) applyNormalizedAudioState(serverAudio, true);
                 const alerts = Array.isArray(data.items) ? data.items : (data.alert ? [data.alert] : []);
+                const activeLayers = filterOutDeletedTiers(supportLayers);
                 alerts.forEach((alert) => {
                     if (!alert || alert.review_status === "rejected") return;
                     const sid = String(alert.alert_uid || alert.id || "").trim();
@@ -2402,7 +2391,7 @@
 
                     const tierKey = String(alert.tier_key || "").trim();
                     const matchedByKey = tierKey
-                        ? filterOutDeletedTiers(supportLayers).find((l) => l && l.enabled !== false && getLayerIdentifiers(l).includes(tierKey))
+                        ? activeLayers.find((l) => l && l.enabled !== false && getLayerIdentifiers(l).includes(tierKey))
                         : null;
 
                     const matched = matchedByKey
@@ -2540,4 +2529,3 @@
     </script>
 </body>
 </html>
-```[cite: 11]
