@@ -304,7 +304,7 @@
                         <div class="flex items-center gap-2 bg-[#0d0b14] border border-white/10 rounded-xl px-3 py-2">
                             <span class="text-[11px] font-bold text-emerald-300 shrink-0">التنبيه:</span>
                             <input id="widget-url-input" type="text" readonly class="w-full bg-transparent text-[11px] text-slate-300 focus:outline-none">
-                            <a id="open-widget-link-btn" href="https://cgtevil.github.io/-/?widget=true#/d/cgtevil" target="_blank" rel="noopener" class="text-[11px] font-bold text-amber-300 hover:underline shrink-0">فتح</a>
+                            <a id="open-widget-link-btn" href="https://cgtevil.github.io/-/?widget=true&streamer=cgt_evil#/d/cgtevil" target="_blank" rel="noopener" class="text-[11px] font-bold text-amber-300 hover:underline shrink-0">فتح</a>
                         </div>
                         <div class="flex items-center gap-2 bg-[#0d0b14] border border-white/10 rounded-xl px-3 py-2">
                             <span class="text-[11px] font-bold text-cyan-300 shrink-0">الأبرز:</span>
@@ -518,10 +518,11 @@
         const MANUALLY_REJECTED_UIDS_KEY = "cgtevil_manually_rejected_uids";
         const DEFAULT_LIBYANA_PHONE = "0944630534";
         const DEFAULT_ALMADAR_PHONE = "0917043842";
-        const TARGET_WIDGET_URL = "https://cgtevil.github.io/-/?widget=true#/d/cgtevil";
+        const TARGET_WIDGET_URL = "https://cgtevil.github.io/-/?widget=true&streamer=cgt_evil#/d/cgtevil";
         const DEFAULT_LOCAL_VIDEO_URL = NEW_VIDEO_URL;
         const DEFAULT_YOUTUBE_VIDEO_ID = "";
         const LOCAL_VIDEO_STORAGE_KEY = "cgtevil_alert_local_video_url";
+        const DEFAULT_VIDEO_EDIT_TS_KEY = "cgtevil_default_video_edit_ts";
         const YOUTUBE_VIDEO_STORAGE_KEY = "cgtevil_alert_youtube_video_id";
         const SUPPORT_LAYERS_STORAGE_KEY = "cgtevil_support_video_layers_v2";
         const LATEST_DISPATCH_KEY = "cgtevil_latest_donation_alert";
@@ -695,7 +696,9 @@
         }
 
         function isRecentlyEditedDefaultVideo() {
-            return (Date.now() - lastManualDefaultVideoEditMs) < 15000;
+            const storedTs = Number(safeStorageGet(DEFAULT_VIDEO_EDIT_TS_KEY) || 0);
+            const latestMs = Math.max(lastManualDefaultVideoEditMs, Number.isFinite(storedTs) ? storedTs : 0);
+            return (Date.now() - latestMs) < 15000;
         }
 
         function formatLayerAmountRange(layer) {
@@ -903,6 +906,7 @@
                         if (normalized) {
                             activeLocalVideoUrl = normalized;
                             lastManualDefaultVideoEditMs = Date.now();
+                            safeStorageSet(DEFAULT_VIDEO_EDIT_TS_KEY, String(lastManualDefaultVideoEditMs));
                             safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
                         }
                     }
@@ -951,14 +955,6 @@
                 video_url: fallbackVideo,
                 youtube_video_id: extractYoutubeVideoId(explicitYtId || activeYoutubeVideoId || "")
             };
-        }
-
-        function formatAlertLayerTag(alertObj, matchedMedia) {
-            if (alertObj && alertObj.layer_tag) return String(alertObj.layer_tag);
-            if (alertObj && alertObj.is_manual_test && alertObj.layer_name) return `طبقة: ${alertObj.layer_name}`;
-            const layerName = matchedMedia?.layerName || "التنبيه الافتراضي";
-            const rangeLabel = matchedMedia?.layerRangeLabel || "";
-            return rangeLabel ? `${layerName} • ${rangeLabel}` : layerName;
         }
 
         function selectLayerForEditing(layerId) {
@@ -1021,6 +1017,7 @@
 
             if (selectedLayerId === "default") {
                 lastManualDefaultVideoEditMs = Date.now();
+                safeStorageSet(DEFAULT_VIDEO_EDIT_TS_KEY, String(lastManualDefaultVideoEditMs));
                 activeLocalVideoUrl = nextVid;
                 safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
                 preloadLocalVideo(activeLocalVideoUrl);
@@ -2004,13 +2001,13 @@
         }
         function buildShareableWidgetUrl() {
             const base = window.location.origin && window.location.origin.startsWith("http") ? `${window.location.origin}${window.location.pathname}` : TARGET_WIDGET_URL.split("?")[0];
-            const q = new URLSearchParams({ widget: "true" });
+            const q = new URLSearchParams({ widget: "true", streamer: CORRECT_STREAMER_USER });
             if (activeYoutubeVideoId) q.set("yt", activeYoutubeVideoId);
             return `${base}?${q.toString()}#/d/cgtevil`;
         }
         function buildTopSupportersWidgetUrl() {
             const base = window.location.origin && window.location.origin.startsWith("http") ? `${window.location.origin}${window.location.pathname}` : TARGET_WIDGET_URL.split("?")[0];
-            return `${base}?top=true#/top/cgtevil`;
+            return `${base}?top=true&streamer=${encodeURIComponent(CORRECT_STREAMER_USER)}#/top/cgtevil`;
         }
         function syncStreamerPanelInputs() {
             const wUrl = buildShareableWidgetUrl();
@@ -2316,7 +2313,16 @@
         async function sendAlertAck(keys) {
             if (!isApiConfigured() || !keys.length) return;
             keys.forEach((k) => pendingAlertAckIds.add(k));
-            try { await fetch(`${API_BASE_URL}/api/alerts/ack`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: keys, alert_uids: keys }) }); } catch (e) {}
+            const headers = { "Content-Type": "application/json" };
+            const token = getStreamerToken();
+            if (token) headers.Authorization = `Bearer ${token}`;
+            try {
+                await fetch(`${API_BASE_URL}/api/alerts/ack`, {
+                    method: "POST",
+                    headers,
+                    body: JSON.stringify({ ids: keys, alert_uids: keys })
+                });
+            } catch (e) {}
         }
         function finishCurrentAlert() {
             clearActiveAlertTimers();
