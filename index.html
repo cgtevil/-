@@ -1181,7 +1181,7 @@
                     created_at: new Date().toISOString()
                 });
             }
-            if (isApiConfigured()) {
+            if (isApiConfigured() && isStreamerAuthenticated()) {
                 try {
                     await fetch(`${API_BASE_URL}/api/alerts/test`, {
                         method: "POST", headers: streamerApiHeaders(), body: JSON.stringify(payload)
@@ -1348,7 +1348,7 @@
         }
 
         async function syncWidgetAudioSettingsToServer(overrideDefaultVideoUrl = null) {
-            if (!isApiConfigured()) return false;
+            if (!isApiConfigured() || !isStreamerAuthenticated()) return false;
             const targetVideoUrl = overrideDefaultVideoUrl !== null
                 ? (normalizeGithubVideoUrl(overrideDefaultVideoUrl) || resolveNewVideoUrl(activeLocalVideoUrl))
                 : resolveNewVideoUrl(activeLocalVideoUrl);
@@ -1474,7 +1474,7 @@
             });
 
             let deliveredViaServer = false;
-            if (isApiConfigured()) {
+            if (isApiConfigured() && isStreamerAuthenticated()) {
                 try {
                     await syncWidgetAudioSettingsToServer();
                     const res = await fetch(`${API_BASE_URL}/api/alerts/test`, {
@@ -1535,7 +1535,8 @@
         function isExplicitlyApprovedForLiveStream(item) {
             if (!item || typeof item !== "object") return false;
             if (item.is_manual_test === true) return true;
-            return item.review_status !== "rejected";
+            const status = String(item.review_status || "").toLowerCase().trim();
+            return status === "approved" || Boolean(item.manual_approval_token);
         }
         function purgeAllStoredWidgetAlerts() {
             try { localStorage.removeItem(LATEST_DISPATCH_KEY); } catch (e) {}
@@ -1651,9 +1652,15 @@
                 if (!rawItem || typeof rawItem !== "object") return rawItem;
                 const item = Object.assign({}, rawItem);
                 const u = String(item.alert_uid || "").trim(); const i = String(item.id || "").trim();
+                const serverStatus = String(item.review_status || "").toLowerCase().trim();
+                if (serverStatus === "approved" || serverStatus === "rejected") {
+                    if (serverStatus === "approved") removeFromStoredIdSet(MANUALLY_REJECTED_UIDS_KEY, [u, i]);
+                    if (serverStatus === "rejected") removeFromStoredIdSet(MANUALLY_APPROVED_UIDS_KEY, [u, i]);
+                    return item;
+                }
                 if ((u && rejectedSet.has(u)) || (i && rejectedSet.has(i))) { item.review_status = "rejected"; return item; }
                 if ((u && approvedSet.has(u)) || (i && approvedSet.has(i)) || Boolean(item.manual_approval_token)) { item.review_status = "approved"; return item; }
-                if (!item.review_status) item.review_status = "pending";
+                item.review_status = "pending";
                 return item;
             });
         }
@@ -1944,6 +1951,7 @@
             } catch (e) { return false; }
         }
         function logoutStreamer() {
+            clearInterval(window.__streamerPendingPollInterval);
             [STREAMER_TOKEN_STORAGE_KEY, AUTH_STORAGE_KEY].forEach((k) => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} });
             document.getElementById("streamer-panel-modal")?.classList.add("hidden");
             updateAuthUI();
@@ -1979,6 +1987,9 @@
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok || !data.ok || !data.token) { setLoginError(data.error || "تعذر تسجيل الدخول."); return; }
                 localStorage.setItem(STREAMER_TOKEN_STORAGE_KEY, data.token);
+                safeStorageSet(AUTH_STORAGE_KEY, "1");
+                const passEl = document.getElementById("login-password");
+                if (passEl) passEl.value = "";
                 closeLoginModal(); updateAuthUI();
                 await fetchTiersFromServer(); await fetchWidgetAudioSettingsFromServer(); await fetchDonationsFromDb(true);
                 startStreamerBackgroundPolling();
@@ -2237,7 +2248,12 @@
                 if (isTopWidgetMode()) {
                     const res = await fetch(`${API_BASE_URL}/api/public/top-supporters?_t=${Date.now()}`, { cache: "no-store" });
                     const data = await res.json().catch(() => ({}));
-                    if (res.ok && data.ok && Array.isArray(data.items)) { lastRenderedTopSignature = ""; renderTopSupporters(data.items); }
+                    if (res.ok && data.ok && Array.isArray(data.items)) {
+                        const cleanItems = normalizeIncomingDonationItems(filterOutDeletedItems(data.items));
+                        safeStorageSet(DONATIONS_STORAGE_KEY, JSON.stringify(cleanItems));
+                        lastRenderedTopSignature = "";
+                        renderTopSupporters(cleanItems);
+                    }
                     return;
                 }
                 if (!isStreamerAuthenticated()) return;
@@ -2262,6 +2278,7 @@
             }, 4000);
         }
         async function confirmAndDispatchSupport() {
+            if (!isApiConfigured()) { showToast("⚠️ إعدادات الخادم غير مكتملة"); return; }
             const digits = getSenderLastDigitsInput();
             if (!/^\d{4}$/.test(digits)) { showToast("⚠️ يرجى إدخال آخر 4 أرقام"); return; }
             if (!copyUnlockDeadlineMs || Date.now() < copyUnlockDeadlineMs) { showToast("⏳ انتظر 20 ثانية بعد نسخ الكود"); return; }
@@ -2292,6 +2309,8 @@
         }
         async function reviewDonation(alertUid, action, btnEl = null) {
             if (!isStreamerAuthenticated()) { openLoginModal(); return; }
+            if (activeReviewUidSet.has(alertUid)) return;
+            activeReviewUidSet.add(alertUid);
             const norm = action === "reject" ? "reject" : "approve";
             isReviewActionInProgress = true;
             if (btnEl) btnEl.disabled = true;
@@ -2299,19 +2318,26 @@
                 const res = await fetch(`${API_BASE_URL}/api/donations/${encodeURIComponent(alertUid)}/${norm}`, { method: "POST", headers: streamerApiHeaders(), body: JSON.stringify({ action: norm }) });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok || !data.ok) throw new Error(data.error || "خطأ");
-                if (norm === "approve") addToStoredIdSet(MANUALLY_APPROVED_UIDS_KEY, [alertUid, data.item?.alert_uid]);
-                else addToStoredIdSet(MANUALLY_REJECTED_UIDS_KEY, [alertUid, data.item?.alert_uid]);
+                const serverUid = String(data.item?.alert_uid || "").trim();
+                if (norm === "approve") {
+                    removeFromStoredIdSet(MANUALLY_REJECTED_UIDS_KEY, [alertUid, serverUid]);
+                    addToStoredIdSet(MANUALLY_APPROVED_UIDS_KEY, [alertUid, serverUid]);
+                } else {
+                    removeFromStoredIdSet(MANUALLY_APPROVED_UIDS_KEY, [alertUid, serverUid]);
+                    addToStoredIdSet(MANUALLY_REJECTED_UIDS_KEY, [alertUid, serverUid]);
+                }
                 await fetchDonationsFromDb(true);
                 showToast(norm === "approve" ? "✅ تم قبول الطلب وإرساله للبث" : "❌ تم رفض الطلب");
             } catch (e) { showToast(`⚠️ ${e.message}`); }
-            finally { isReviewActionInProgress = false; if (btnEl) btnEl.disabled = false; }
+            finally { activeReviewUidSet.delete(alertUid); isReviewActionInProgress = activeReviewUidSet.size > 0; if (btnEl) btnEl.disabled = false; }
         }
         function escapeHtml(str) {
             return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
         }
         function clearActiveAlertTimers() { clearTimeout(window.__alertHideTimer); clearTimeout(window.__alertNextTimer); }
         async function sendAlertAck(keys) {
-            if (!isApiConfigured() || !keys.length) return;
+            if (!isApiConfigured() || !keys.length || isAlertAckInProgress) return;
+            isAlertAckInProgress = true;
             keys.forEach((k) => pendingAlertAckIds.add(k));
             const headers = { "Content-Type": "application/json" };
             const token = getStreamerToken();
@@ -2322,7 +2348,9 @@
                     headers,
                     body: JSON.stringify({ ids: keys, alert_uids: keys })
                 });
+                keys.forEach((k) => pendingAlertAckIds.delete(k));
             } catch (e) {}
+            finally { isAlertAckInProgress = false; }
         }
         function finishCurrentAlert() {
             clearActiveAlertTimers();
@@ -2331,7 +2359,7 @@
             if (activeAlertDbId > 0) { keys.push(String(activeAlertDbId)); activeAlertDbId = 0; }
             if (keys.length) sendAlertAck(keys);
             const lv = document.getElementById("alert-local-video"); const yf = document.getElementById("alert-youtube-frame");
-            if (lv) { lv.onended = null; try { lv.pause(); } catch (e) {} lv.classList.add("hidden"); }
+            if (lv) { lv.onended = null; lv.onerror = null; try { lv.pause(); lv.removeAttribute("src"); lv.load(); } catch (e) {} lv.classList.add("hidden"); }
             if (yf) { yf.removeAttribute("src"); yf.classList.add("hidden"); }
             document.getElementById("alert-video-scrim")?.classList.add("hidden");
             document.getElementById("live-alert-card")?.classList.add("hidden");
@@ -2345,6 +2373,7 @@
             const clean = stripDonorPhoneArtifacts(item);
             const sid = String(clean.alert_uid || clean.id || "").trim();
             if (sid && seenWidgetAlertIds.has(sid)) return;
+            if (sid && alertQueue.some((q) => String(q.alert_uid || q.id || "").trim() === sid)) return;
             alertQueue.push(clean);
             if (!isShowingAlert) processNextAlert();
         }
@@ -2382,7 +2411,9 @@
                         try {
                             await videoEl.play();
                             setTimeout(() => {
-                                if (!isWidgetMuted) videoEl.muted = false;
+                                if (!isWidgetMuted && !videoEl.paused) {
+                                    try { videoEl.muted = false; } catch (e) {}
+                                }
                             }, 300);
                         } catch (e) { finish(false); }
                     } else {
@@ -2436,7 +2467,7 @@
                 const alerts = Array.isArray(data.items) ? data.items : (data.alert ? [data.alert] : []);
                 const activeLayers = filterOutDeletedTiers(supportLayers);
                 alerts.forEach((alert) => {
-                    if (!alert || alert.review_status === "rejected") return;
+                    if (!alert || String(alert.review_status || "").toLowerCase().trim() === "rejected") return;
                     const sid = String(alert.alert_uid || alert.id || "").trim();
                     if (!sid || seenWidgetAlertIds.has(sid)) return;
 
