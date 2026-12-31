@@ -332,7 +332,7 @@
                                     <h4 class="text-sm font-black text-white">إدارة طبقات الدعم</h4>
                                     <span id="studio-layers-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 font-black">0 طبقة</span>
                                 </div>
-                                <p class="text-[11px] text-slate-400">خصّص فيديو <strong>التنبيه الافتراضي</strong>، وأضف طبقات جديدة برابط فيديو GitHub مع تحديد نطاق <strong>من</strong> و<strong>إلى</strong>.</p>
+                                <p class="text-[11px] text-slate-400">خصّص فيديو <strong>التنبيه الافتراضي</strong>، وأضف طبقات جديدة برابط فيديو GitHub مستقل لكل طبقة مع تحديد نطاق <strong>من</strong> و<strong>إلى</strong>.</p>
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
@@ -345,7 +345,7 @@
 
                     <div id="add-layer-form-box" class="hidden p-3.5 rounded-xl bg-[#0d0b14] border border-amber-400/35 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-black text-amber-300">إضافة طبقة دعم جديدة مع رابط فيديو من GitHub</span>
+                            <span class="text-xs font-black text-amber-300">إضافة طبقة دعم جديدة مع رابط فيديو مستقل من GitHub</span>
                             <button type="button" onclick="toggleAddLayerForm(false)" class="text-xs text-slate-400 hover:text-white cursor-pointer">إغلاق</button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -549,6 +549,7 @@
         let selectedLayerId = "default";
         let activeLocalVideoUrl = NEW_VIDEO_URL;
         let activeYoutubeVideoId = DEFAULT_YOUTUBE_VIDEO_ID;
+        let lastManualDefaultVideoEditMs = 0;
         let wasCooldownActive = false;
         let selectedNetwork = "libyana";
         let pendingTrackingCode = "";
@@ -663,7 +664,7 @@
         function normalizeGithubVideoUrl(rawUrl) {
             const clean = String(rawUrl || "").trim();
             if (!clean) return "";
-            if (clean === LEGACY_OLD_VIDEO_URL) return NEW_VIDEO_URL;
+            if (clean === LEGACY_OLD_VIDEO_URL) return "";
             try {
                 const parsed = new URL(clean);
                 if (parsed.hostname === "github.com") {
@@ -683,7 +684,11 @@
 
         function resolveNewVideoUrl(rawUrl) {
             const normalized = normalizeGithubVideoUrl(rawUrl);
-            return normalized || NEW_VIDEO_URL;
+            return normalized || activeLocalVideoUrl || NEW_VIDEO_URL;
+        }
+
+        function isRecentlyEditedDefaultVideo() {
+            return (Date.now() - lastManualDefaultVideoEditMs) < 15000;
         }
 
         function formatLayerAmountRange(layer) {
@@ -757,7 +762,8 @@
                     const rawMax = Number(item.maxAmount ?? item.max_amount);
                     const maxAmt = Number.isFinite(rawMax) && rawMax > 0 ? Math.max(minAmt, Math.round(rawMax)) : null;
                     const name = String(item.name || `طبقة ${idx + 1}`).trim().slice(0, 30) || `طبقة ${idx + 1}`;
-                    const videoUrl = resolveNewVideoUrl(item.videoUrl ?? item.video_url ?? activeLocalVideoUrl ?? NEW_VIDEO_URL);
+                    const rawVideo = normalizeGithubVideoUrl(item.videoUrl ?? item.video_url ?? "");
+                    const videoUrl = rawVideo || resolveNewVideoUrl(activeLocalVideoUrl);
                     const ytId = extractYoutubeVideoId(item.youtubeVideoId ?? item.youtube_video_id ?? "");
                     const enabled = item.enabled === false || Number(item.enabled) === 0 ? false : true;
                     return {
@@ -773,8 +779,8 @@
 
         function loadSupportLayers() {
             loadDeletedTierKeysSet();
-            const savedLocal = resolveNewVideoUrl(safeStorageGet(LOCAL_VIDEO_STORAGE_KEY));
-            activeLocalVideoUrl = savedLocal;
+            const savedLocal = normalizeGithubVideoUrl(safeStorageGet(LOCAL_VIDEO_STORAGE_KEY));
+            activeLocalVideoUrl = savedLocal || NEW_VIDEO_URL;
             safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
             try {
                 const raw = safeStorageGet(SUPPORT_LAYERS_STORAGE_KEY);
@@ -793,9 +799,14 @@
                 const res = await fetch(`${API_BASE_URL}/api/tiers?streamer=${encodeURIComponent(CORRECT_STREAMER_USER)}&_t=${Date.now()}`, { cache: "no-store" });
                 if (!res.ok) return null;
                 const data = await res.json().catch(() => ({}));
-                if (data.default_video_url) {
-                    activeLocalVideoUrl = resolveNewVideoUrl(data.default_video_url);
-                    safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                const recentlyEdited = isRecentlyEditedDefaultVideo();
+
+                if (data.default_video_url && !recentlyEdited) {
+                    const normalizedServerDefault = normalizeGithubVideoUrl(data.default_video_url);
+                    if (normalizedServerDefault) {
+                        activeLocalVideoUrl = normalizedServerDefault;
+                        safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                    }
                 }
                 const rawTiers = Array.isArray(data.tiers) ? data.tiers : (Array.isArray(data.items) ? data.items : null);
                 if (rawTiers) {
@@ -803,7 +814,7 @@
                     supportLayers = sanitizeLayersList(filteredTiers);
                     safeStorageSet(SUPPORT_LAYERS_STORAGE_KEY, JSON.stringify(supportLayers));
                     renderSupportLayersUI();
-                    syncActiveTargetMediaInputs();
+                    if (!recentlyEdited) syncActiveTargetMediaInputs();
                 }
                 return supportLayers;
             } catch (e) { return null; }
@@ -812,13 +823,14 @@
         async function syncLayersToServer(layersArr) {
             if (!isApiConfigured() || !isStreamerAuthenticated()) return false;
             const cleanLayers = filterOutDeletedTiers(layersArr || []);
+            const defaultVideo = resolveNewVideoUrl(activeLocalVideoUrl);
             try {
                 const res = await fetch(`${API_BASE_URL}/api/tiers`, {
                     method: "POST",
                     headers: streamerApiHeaders(),
                     body: JSON.stringify({
                         streamer_username: CORRECT_STREAMER_USER,
-                        default_video_url: resolveNewVideoUrl(activeLocalVideoUrl),
+                        default_video_url: defaultVideo,
                         tiers: cleanLayers.map((l, idx) => ({
                             tier_key: l.tier_key || l.id,
                             name: l.name,
@@ -826,7 +838,7 @@
                             max_amount: l.maxAmount ?? null,
                             enabled: l.enabled !== false ? 1 : 0,
                             sort_order: idx,
-                            video_url: resolveNewVideoUrl(l.videoUrl || activeLocalVideoUrl),
+                            video_url: normalizeGithubVideoUrl(l.videoUrl) || defaultVideo,
                             youtube_video_id: l.youtubeVideoId || ""
                         }))
                     })
@@ -880,8 +892,12 @@
                     const list = Array.isArray(parsed) ? parsed : parsed.layers;
                     if (!Array.isArray(list)) throw new Error("تنسيق غير صالح");
                     if (parsed.default_video_url) {
-                        activeLocalVideoUrl = resolveNewVideoUrl(parsed.default_video_url);
-                        safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                        const normalized = normalizeGithubVideoUrl(parsed.default_video_url);
+                        if (normalized) {
+                            activeLocalVideoUrl = normalized;
+                            lastManualDefaultVideoEditMs = Date.now();
+                            safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                        }
                     }
                     unmarkTierKeysIfRestored(list);
                     supportLayers = sanitizeLayersList(list);
@@ -898,7 +914,7 @@
 
         function resolveMediaForDonationAmount(amount, explicitVideoUrl = "", explicitYtId = "") {
             const numericAmt = Number(amount) || 0;
-            const fallbackVideo = resolveNewVideoUrl(explicitVideoUrl || activeLocalVideoUrl || NEW_VIDEO_URL);
+            const fallbackVideo = normalizeGithubVideoUrl(explicitVideoUrl) || resolveNewVideoUrl(activeLocalVideoUrl);
             const sortedDesc = filterOutDeletedTiers(supportLayers)
                 .filter((l) => l && l.enabled !== false)
                 .slice()
@@ -916,7 +932,7 @@
                     layerId: matchedLayer.id,
                     layerName: matchedLayer.name,
                     layerRangeLabel: formatLayerAmountRange(matchedLayer),
-                    video_url: resolveNewVideoUrl(matchedLayer.videoUrl || fallbackVideo),
+                    video_url: normalizeGithubVideoUrl(matchedLayer.videoUrl) || fallbackVideo,
                     youtube_video_id: extractYoutubeVideoId(matchedLayer.youtubeVideoId || "") || ""
                 };
             }
@@ -984,17 +1000,20 @@
                 if (nameInp) nameInp.value = activeLayer.name;
                 if (minInp) minInp.value = activeLayer.minAmount;
                 if (maxInp) maxInp.value = activeLayer.maxAmount ?? "";
-                if (vidInput) vidInput.value = resolveNewVideoUrl(activeLayer.videoUrl || activeLocalVideoUrl);
+                if (vidInput) vidInput.value = normalizeGithubVideoUrl(activeLayer.videoUrl) || resolveNewVideoUrl(activeLocalVideoUrl);
             }
         }
 
         async function saveActiveTargetMedia(silent = false) {
             if (!isStreamerAuthenticated()) { openLoginModal(); return false; }
             const vidInput = document.getElementById("selected-layer-video-url");
-            const nextVid = resolveNewVideoUrl(vidInput?.value || activeLocalVideoUrl || NEW_VIDEO_URL);
+            const rawVidVal = String(vidInput?.value || "").trim();
+            const normalizedVid = normalizeGithubVideoUrl(rawVidVal);
+            const nextVid = normalizedVid || resolveNewVideoUrl(activeLocalVideoUrl);
             if (vidInput) vidInput.value = nextVid;
 
             if (selectedLayerId === "default") {
+                lastManualDefaultVideoEditMs = Date.now();
                 activeLocalVideoUrl = nextVid;
                 safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
                 preloadLocalVideo(activeLocalVideoUrl);
@@ -1152,7 +1171,8 @@
                     message: `${layer.name} (${formatLayerAmountRange(layer)})`, network: "libyana",
                     tier_key: layer.tier_key || layer.id,
                     layer_name: layer.name, layer_tag: `${layer.name} • ${formatLayerAmountRange(layer)}`,
-                    video_url: resolveNewVideoUrl(layer.videoUrl || activeLocalVideoUrl), youtube_video_id: layer.youtubeVideoId || "",
+                    video_url: normalizeGithubVideoUrl(layer.videoUrl) || resolveNewVideoUrl(activeLocalVideoUrl),
+                    youtube_video_id: layer.youtubeVideoId || "",
                     audio_settings: { muted: Boolean(isWidgetMuted), volume: Math.max(0, Math.min(1, widgetVolumeLevel)) },
                     created_at: new Date().toISOString()
                 });
@@ -1176,7 +1196,7 @@
             const rawMax = String(document.getElementById("new-layer-max")?.value || "").trim();
             const maxAmount = rawMax ? Math.round(Number(rawMax)) : null;
             const rawVideoInput = (document.getElementById("new-layer-video")?.value || "").trim();
-            const videoUrl = resolveNewVideoUrl(rawVideoInput || activeLocalVideoUrl);
+            const normalizedLayerVideo = normalizeGithubVideoUrl(rawVideoInput);
             const ytRaw = (document.getElementById("new-layer-yt")?.value || "").trim();
             const youtubeVideoId = extractYoutubeVideoId(ytRaw);
 
@@ -1188,6 +1208,7 @@
             }
             if (ytRaw && !youtubeVideoId) { showToast("⚠️ رابط اليوتيوب غير صحيح"); return; }
 
+            const videoUrl = normalizedLayerVideo || resolveNewVideoUrl(activeLocalVideoUrl);
             const newId = "layer_" + Date.now() + "_" + Math.random().toString(36).substring(2, 5);
             const newLayer = { id: newId, tier_key: newId, name, minAmount, maxAmount, enabled: true, videoUrl, youtubeVideoId };
             unmarkTierKeysIfRestored([newLayer]);
@@ -1208,7 +1229,7 @@
             if (!isStreamerAuthenticated()) { openLoginModal(); return; }
             const confirmed = window.confirm("هل تريد استعادة الطبقات الافتراضية؟ لن يؤثر ذلك على الطبقات المحذوفة نهائياً مسبقاً.");
             if (!confirmed) return;
-            const defaults = DEFAULT_SUPPORT_LAYERS.map((item) => Object.assign({}, item, { tier_key: item.id }));
+            const defaults = DEFAULT_SUPPORT_LAYERS.map((item) => Object.assign({}, item, { tier_key: item.id, videoUrl: resolveNewVideoUrl(activeLocalVideoUrl) }));
             unmarkTierKeysIfRestored(defaults);
             supportLayers = defaults;
             selectedLayerId = "default";
@@ -1227,7 +1248,7 @@
         }
 
         function extractFileNameFromUrl(urlStr) {
-            const cleanUrl = resolveNewVideoUrl(urlStr);
+            const cleanUrl = normalizeGithubVideoUrl(urlStr) || resolveNewVideoUrl(activeLocalVideoUrl);
             if (!cleanUrl) return "new_video.mp4";
             try {
                 const last = String(cleanUrl).split("?")[0].split("/").filter(Boolean).pop();
@@ -1324,9 +1345,9 @@
 
         async function syncWidgetAudioSettingsToServer(overrideDefaultVideoUrl = null) {
             if (!isApiConfigured()) return false;
-            const targetVideoUrl = resolveNewVideoUrl(
-                overrideDefaultVideoUrl !== null ? overrideDefaultVideoUrl : activeLocalVideoUrl
-            );
+            const targetVideoUrl = overrideDefaultVideoUrl !== null
+                ? (normalizeGithubVideoUrl(overrideDefaultVideoUrl) || resolveNewVideoUrl(activeLocalVideoUrl))
+                : resolveNewVideoUrl(activeLocalVideoUrl);
             try {
                 const res = await fetch(`${API_BASE_URL}/api/widget/audio`, {
                     method: "POST",
@@ -1342,9 +1363,12 @@
                 const data = await res.json().catch(() => ({}));
                 const serverAudio = normalizeAudioPayload(data.audio || data.audio_settings || data);
                 if (serverAudio) applyNormalizedAudioState(serverAudio, true);
-                if (data.default_video_url) {
-                    activeLocalVideoUrl = resolveNewVideoUrl(data.default_video_url);
-                    safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                if (data.default_video_url && !isRecentlyEditedDefaultVideo()) {
+                    const normalized = normalizeGithubVideoUrl(data.default_video_url);
+                    if (normalized) {
+                        activeLocalVideoUrl = normalized;
+                        safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                    }
                 }
                 return true;
             } catch (e) { return false; }
@@ -1358,11 +1382,14 @@
                 const data = await res.json().catch(() => ({}));
                 const normalized = normalizeAudioPayload(data.audio || data.audio_settings || data);
                 if (normalized) applyNormalizedAudioState(normalized, true);
-                if (data.default_video_url) {
-                    activeLocalVideoUrl = resolveNewVideoUrl(data.default_video_url);
-                    safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
-                    renderSupportLayersUI();
-                    syncActiveTargetMediaInputs();
+                if (data.default_video_url && !isRecentlyEditedDefaultVideo()) {
+                    const normalizedUrl = normalizeGithubVideoUrl(data.default_video_url);
+                    if (normalizedUrl) {
+                        activeLocalVideoUrl = normalizedUrl;
+                        safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                        renderSupportLayersUI();
+                        syncActiveTargetMediaInputs();
+                    }
                 }
                 return normalized;
             } catch (e) { return null; }
@@ -1742,7 +1769,7 @@
         function buildYoutubeEmbedUrl(videoId) { return videoId ? `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&modestbranding=1&playsinline=1` : ""; }
         function preloadLocalVideo(url) {
             if (!isWidgetMode()) return;
-            const cleanUrl = resolveNewVideoUrl(url);
+            const cleanUrl = normalizeGithubVideoUrl(url) || resolveNewVideoUrl(activeLocalVideoUrl);
             const videoEl = document.getElementById("alert-local-video");
             if (!videoEl || !cleanUrl) return;
             videoEl.loop = false;
@@ -2309,7 +2336,7 @@
             if (!isShowingAlert) processNextAlert();
         }
         async function playLocalVideoFull(videoEl, videoUrl) {
-            const cleanUrl = resolveNewVideoUrl(videoUrl);
+            const cleanUrl = normalizeGithubVideoUrl(videoUrl) || resolveNewVideoUrl(activeLocalVideoUrl);
             videoEl.loop = false;
             videoEl.pause();
             if (videoEl.getAttribute("data-src") !== cleanUrl || !videoEl.src) {
@@ -2350,7 +2377,7 @@
             activeAlertStableId = String(current.alert_uid || current.id || "").trim();
             if (activeAlertStableId) markWidgetAlertAsSeen(activeAlertStableId);
             const matchedMedia = current.is_manual_test
-                ? { layerName: current.layer_name || "طبقة معاينة", layerRangeLabel: current.layer_tag || "", video_url: resolveNewVideoUrl(current.video_url || activeLocalVideoUrl), youtube_video_id: extractYoutubeVideoId(current.youtube_video_id || "") }
+                ? { layerName: current.layer_name || "طبقة معاينة", layerRangeLabel: current.layer_tag || "", video_url: normalizeGithubVideoUrl(current.video_url) || resolveNewVideoUrl(activeLocalVideoUrl), youtube_video_id: extractYoutubeVideoId(current.youtube_video_id || "") }
                 : resolveMediaForDonationAmount(current.amount, current.video_url || activeLocalVideoUrl, current.youtube_video_id || activeYoutubeVideoId);
             document.getElementById("widget-view")?.classList.remove("hidden");
             document.getElementById("alert-layer-badge").textContent = formatAlertLayerTag(current, matchedMedia);
@@ -2360,7 +2387,7 @@
             document.getElementById("live-alert-card")?.classList.remove("hidden");
             window.__alertHideTimer = setTimeout(() => finishCurrentAlert(), ALERT_MAX_DURATION_MS);
             const ytId = extractYoutubeVideoId(matchedMedia.youtube_video_id || "");
-            const localUrl = resolveNewVideoUrl(matchedMedia.video_url || activeLocalVideoUrl);
+            const localUrl = normalizeGithubVideoUrl(matchedMedia.video_url) || resolveNewVideoUrl(activeLocalVideoUrl);
             if (ytId) {
                 document.getElementById("alert-video-scrim")?.classList.remove("hidden");
                 const yf = document.getElementById("alert-youtube-frame");
@@ -2399,7 +2426,7 @@
                             layerId: matchedByKey.id,
                             layerName: matchedByKey.name,
                             layerRangeLabel: formatLayerAmountRange(matchedByKey),
-                            video_url: resolveNewVideoUrl(matchedByKey.videoUrl || activeLocalVideoUrl),
+                            video_url: normalizeGithubVideoUrl(matchedByKey.videoUrl) || resolveNewVideoUrl(activeLocalVideoUrl),
                             youtube_video_id: extractYoutubeVideoId(matchedByKey.youtubeVideoId || "")
                         }
                         : resolveMediaForDonationAmount(alert.amount, activeLocalVideoUrl, activeYoutubeVideoId);
@@ -2407,7 +2434,7 @@
                     const finalYtId = matched.youtube_video_id || extractYoutubeVideoId(alert.youtube_video_id || "");
                     const finalVideoUrl = finalYtId
                         ? ""
-                        : resolveNewVideoUrl(matched.video_url || alert.video_url || activeLocalVideoUrl);
+                        : (normalizeGithubVideoUrl(matched.video_url) || normalizeGithubVideoUrl(alert.video_url) || resolveNewVideoUrl(activeLocalVideoUrl));
 
                     enqueueAlert(Object.assign({}, alert, {
                         id: sid,
@@ -2432,9 +2459,12 @@
                     else if (d.type === "SUPPORT_LAYERS_UPDATED") {
                         if (Array.isArray(d.payload?.deletedKeys)) markTierAsPermanentlyDeleted(d.payload.deletedKeys);
                         if (d.payload?.defaultVideoUrl) {
-                            activeLocalVideoUrl = resolveNewVideoUrl(d.payload.defaultVideoUrl);
-                            safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
-                            preloadLocalVideo(activeLocalVideoUrl);
+                            const normalized = normalizeGithubVideoUrl(d.payload.defaultVideoUrl);
+                            if (normalized) {
+                                activeLocalVideoUrl = normalized;
+                                safeStorageSet(LOCAL_VIDEO_STORAGE_KEY, activeLocalVideoUrl);
+                                preloadLocalVideo(activeLocalVideoUrl);
+                            }
                         }
                         if (Array.isArray(d.payload?.layers)) {
                             supportLayers = sanitizeLayersList(d.payload.layers);
