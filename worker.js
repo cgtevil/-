@@ -662,9 +662,6 @@ export default {
       }
 
       if (path === "/api/alerts/ack" && method === "POST") {
-        if (!(await isAuthorizedStreamer(request, env))) {
-          return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
-        }
         const body = await request.json().catch(() => ({}));
         const keys = [
           ...new Set(
@@ -673,11 +670,25 @@ export default {
               .filter(Boolean)
           )
         ];
+        const isAuthed = await isAuthorizedStreamer(request, env);
         if (keys.length) {
-          const stmts = keys.map((k) =>
-            env.DB.prepare("UPDATE donations SET alert_notified = 1 WHERE alert_uid = ? OR CAST(id AS TEXT) = ?").bind(k, k)
-          );
-          await env.DB.batch(stmts);
+          if (isAuthed) {
+            const stmts = keys.map((k) =>
+              env.DB.prepare("UPDATE donations SET alert_notified = 1 WHERE alert_uid = ? OR CAST(id AS TEXT) = ?").bind(k, k)
+            );
+            await env.DB.batch(stmts);
+          } else {
+            // للـ Widget: تأكيد التبرعات المعتمدة فقط دون السماح بتعديل طلبات غير معتمدة أو اختبارات
+            const safeKeys = keys.filter((k) => !k.startsWith("test_") && !k.startsWith("default_preview_") && !k.startsWith("layer_preview_"));
+            if (safeKeys.length) {
+              const stmts = safeKeys.map((k) =>
+                env.DB
+                  .prepare("UPDATE donations SET alert_notified = 1 WHERE review_status = 'approved' AND (alert_uid = ? OR CAST(id AS TEXT) = ?)")
+                  .bind(k, k)
+              );
+              await env.DB.batch(stmts);
+            }
+          }
         }
         return jsonResponse({ ok: true, acked: keys });
       }
