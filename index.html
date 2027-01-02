@@ -20,7 +20,24 @@
         body.widget-mode, body.top-widget-mode {
             background: transparent !important;
             overflow: hidden !important;
+            width: 100vw !important;
+            height: 100vh !important;
         }
+        /* Keep the browser-source overlay functional even if the Tailwind CDN is blocked. */
+        #widget-view { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; align-items: center; justify-content: center; pointer-events: none; background: transparent; }
+        body.widget-mode #widget-view { display: flex; }
+        #widget-view.hidden, #live-alert-card.hidden, #alert-local-video.hidden, #alert-youtube-frame.hidden,
+        #alert-video-scrim.hidden, #alert-layer-badge.hidden { display: none !important; }
+        #live-alert-card { position: relative; width: 100%; height: 100%; align-items: center; justify-content: center; overflow: hidden; }
+        #live-alert-card:not(.hidden) { display: flex; }
+        .full-video-stage { position: relative; display: flex; align-items: center; justify-content: center; width: 100vw; max-width: 100%; aspect-ratio: 16 / 9; max-height: 100vh; }
+        #alert-local-video, #alert-youtube-frame { width: 100%; height: 100%; object-fit: contain; border: 0; }
+        #alert-video-scrim { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+        #live-alert-card > .absolute.inset-0 { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 20px; text-align: center; }
+        .alert-stack-above-center { display: flex; flex-direction: column; align-items: center; justify-content: center; transform: translateY(-6.5vh); gap: 6px; }
+        #alert-donor-name, #alert-amount { color: #fff; font-size: clamp(18px, 2.2vw, 30px); font-weight: 900; }
+        #alert-message { color: #fef3c7; font-size: clamp(14px, 1.6vw, 22px); font-weight: 700; max-width: 90vw; }
+        #alert-donor-name, #alert-amount, #alert-message { text-shadow: 0 2px 12px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.98); }
         .glass-card {
             background: rgba(17, 24, 39, 0.88);
             backdrop-filter: blur(14px);
@@ -1906,6 +1923,21 @@
             const p = getCombinedUrlParams(); const h = (window.location.hash || "").toLowerCase();
             return p.get("widget") === "true" || h.includes("widget=true") || h.includes("/d/cgtevil");
         }
+        function isWidgetPreviewMode() {
+            const p = getCombinedUrlParams();
+            return isWidgetMode() && (p.get("preview") === "true" || p.get("preview") === "1");
+        }
+        function showWidgetConnectionPreview() {
+            if (!isWidgetPreviewMode()) return;
+            const id = "widget_connection_preview_" + Date.now();
+            enqueueAlert({
+                id, alert_uid: id, db_id: 0, is_manual_test: true, preview_only: true,
+                review_status: "approved", streamer_username: CORRECT_STREAMER_USER,
+                donor_name: "معاينة رابط البث", amount: "10",
+                message: "إذا كنت ترى هذه الرسالة، فرابط الدعم يعمل داخل TikTok Live Studio.",
+                audio_settings: { muted: true, volume: 0 }, created_at: new Date().toISOString()
+            });
+        }
         function getAccessRole() {
             const role = (getCombinedUrlParams().get("role") || "").toLowerCase().trim();
             return ["donor", "streamer"].includes(role) ? role : "default";
@@ -2443,6 +2475,15 @@
             window.__alertHideTimer = setTimeout(() => finishCurrentAlert(), ALERT_MAX_DURATION_MS);
             const ytId = extractYoutubeVideoId(matchedMedia.youtube_video_id || "");
             const localUrl = normalizeGithubVideoUrl(matchedMedia.video_url) || resolveNewVideoUrl(activeLocalVideoUrl);
+            if (current.preview_only === true) {
+                const videoEl = document.getElementById("alert-local-video");
+                const frameEl = document.getElementById("alert-youtube-frame");
+                if (videoEl) { videoEl.pause(); videoEl.removeAttribute("src"); videoEl.classList.add("hidden"); }
+                if (frameEl) { frameEl.removeAttribute("src"); frameEl.classList.add("hidden"); }
+                document.getElementById("alert-video-scrim")?.classList.add("hidden");
+                window.__alertHideTimer = setTimeout(() => finishCurrentAlert(), 10000);
+                return;
+            }
             if (ytId) {
                 document.getElementById("alert-video-scrim")?.classList.remove("hidden");
                 const yf = document.getElementById("alert-youtube-frame");
@@ -2579,7 +2620,10 @@
                 document.body.classList.add("widget-mode"); document.getElementById("main-app-view").classList.add("hidden");
                 document.getElementById("top-widget-view").classList.add("hidden"); document.getElementById("widget-view").classList.remove("hidden");
                 preloadLocalVideo(activeLocalVideoUrl);
-                Promise.all([fetchTiersFromServer(), fetchWidgetAudioSettingsFromServer()]).finally(pollApprovedLiveAlertsForWidget);
+                Promise.all([fetchTiersFromServer(), fetchWidgetAudioSettingsFromServer()]).finally(() => {
+                    pollApprovedLiveAlertsForWidget();
+                    showWidgetConnectionPreview();
+                });
             } else {
                 loadWidgetAudioSettings(); fetchTiersFromServer(); fetchWidgetAudioSettingsFromServer();
                 updateAuthUI(); updateNetworkAmountUI(); updateTransferCooldownUI();
@@ -2608,7 +2652,10 @@
                 document.getElementById("main-app-view").classList.add("hidden"); document.getElementById("top-widget-view").classList.add("hidden");
                 document.getElementById("widget-view").classList.remove("hidden");
                 preloadLocalVideo(activeLocalVideoUrl);
-                Promise.all([fetchTiersFromServer(), fetchWidgetAudioSettingsFromServer()]).finally(pollApprovedLiveAlertsForWidget);
+                Promise.all([fetchTiersFromServer(), fetchWidgetAudioSettingsFromServer()]).finally(() => {
+                    pollApprovedLiveAlertsForWidget();
+                    showWidgetConnectionPreview();
+                });
             }
         });
     </script>
